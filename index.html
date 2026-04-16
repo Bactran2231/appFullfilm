@@ -1,0 +1,4767 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050508">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>FilmVN 🎬 | Trải nghiệm điện ảnh đỉnh cao</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <!-- THÊM THƯ VIỆN LÕI HLS.JS CHO NATIVE PLAYER -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    /* Reset & Ép phần cứng (GPU) xử lý cho mượt */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    html {
+      background-color: #050508;
+    }
+
+    body {
+      background-color: transparent;
+      color: #fff;
+      font-family: 'Outfit', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden
+    }
+
+    ::-webkit-scrollbar {
+      display: none
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      background: transparent
+    }
+
+    input {
+      font-family: inherit;
+      outline: none;
+      border: none
+    }
+
+    /* HIỆU ỨNG RẠP PHIM (AMBIENT BACKGROUND) */
+    .liquid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: #050508;
+      background: radial-gradient(circle at top center, #1a1a24 0%, #050508 80%);
+      pointer-events: none !important;
+      transition: background 0.5s ease;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-size: cover;
+      background-position: center;
+      filter: blur(90px) saturate(150%);
+      opacity: 0;
+      transition: opacity 1s ease, background-image 1s ease;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    /* SPLASH SCREEN */
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: #050508;
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    .splash-logo {
+      font-size: 48px;
+      font-weight: 900;
+      letter-spacing: -2px;
+      animation: pulseSplash 2s infinite cubic-bezier(0.4, 0, 0.2, 1);
+      text-shadow: 0 4px 30px rgba(229, 9, 20, 0.5);
+    }
+
+    .splash-logo b {
+      color: #e50914;
+    }
+
+    @keyframes pulseSplash {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1;
+        text-shadow: 0 4px 20px rgba(229, 9, 20, 0.4);
+      }
+
+      50% {
+        transform: scale(1.05);
+        opacity: 0.8;
+        text-shadow: 0 4px 50px rgba(229, 9, 20, 1);
+      }
+    }
+
+    /* APP CONTAINER */
+    #app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+      padding-bottom: 110px;
+      transition: padding 0.3s ease;
+    }
+
+    /* HEADER */
+    #hdr {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: max(12px, env(safe-area-inset-top)) 14px 8px;
+      background: rgba(10, 10, 15, 0.65);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+      transform: translateZ(0);
+      will-change: transform;
+      transition: padding 0.3s ease;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      text-shadow: 0 2px 10px rgba(229, 9, 20, 0.5);
+      cursor: pointer
+    }
+
+    .logo b {
+      color: #e50914
+    }
+
+    .hdr-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px
+    }
+
+    /* THANH TÌM KIẾM */
+    .search-box {
+      position: relative;
+      margin-bottom: 11px;
+      display: none;
+      will-change: transform, opacity;
+      animation: fadeInDown 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards
+    }
+
+    .search-box.show {
+      display: block
+    }
+
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translate3d(0, -10px, 0)
+      }
+
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0)
+      }
+    }
+
+    .search-box input {
+      width: 100%;
+      border-radius: 16px;
+      padding: 12px 40px 12px 14px;
+      color: #fff;
+      font-size: 16px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15)
+    }
+
+    .search-box input::placeholder {
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 14px
+    }
+
+    .search-box input:focus {
+      border-color: rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.15)
+    }
+
+    .search-x {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer
+    }
+
+    /* SLIDING TABS */
+    .tabs {
+      position: relative;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scroll-behavior: smooth
+    }
+
+    .tab {
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      white-space: nowrap;
+      color: rgba(255, 255, 255, 0.6);
+      transition: color .3s;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1)
+    }
+
+    .tab.on {
+      color: #fff;
+      font-weight: 700;
+      background: transparent;
+      border-color: transparent
+    }
+
+    .tab-indicator {
+      position: absolute;
+      z-index: 1;
+      top: 0;
+      left: 0;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #e50914, #b0060f);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.3);
+      transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), width 0.3s cubic-bezier(0.25, 1, 0.5, 1), height 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+      pointer-events: none
+    }
+
+    /* HIỆU ỨNG CHUYỂN TRANG MƯỢT */
+    .view-sec {
+      animation: fadeView 0.3s ease-out forwards;
+      will-change: opacity, transform;
+    }
+
+    @keyframes fadeView {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0);
+      }
+
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    /* HERO (BANNER) */
+    #hero {
+      position: relative;
+      height: 55vw;
+      max-height: 280px;
+      min-height: 200px;
+      margin: 12px 14px 20px;
+      display: none;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 24px;
+      padding: 4px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      transform: translateZ(0);
+      transition: all 0.3s ease;
+    }
+
+    .hero-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #111
+    }
+
+    #hero-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      transition: opacity 0.4s ease
+    }
+
+    .hero-g1 {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(5, 5, 8, 0.95) 0%, rgba(5, 5, 8, 0.2) 60%, transparent 100%);
+      pointer-events: none
+    }
+
+    .hero-body {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 16px;
+      z-index: 5
+    }
+
+    .hero-score {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 12px;
+      margin-bottom: 8px;
+      font-weight: 800;
+      color: #fff
+    }
+
+    .hero-title {
+      font-size: clamp(20px, 6vw, 28px);
+      font-weight: 900;
+      line-height: 1.3;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 1)
+    }
+
+    .hero-desc {
+      color: rgba(255, 255, 255, .75);
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 14px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden
+    }
+
+    .hero-btns {
+      display: flex;
+      gap: 10px;
+      position: relative;
+      z-index: 10
+    }
+
+    .btn-watch {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #e50914;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), 0 4px 10px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+      transition: all 0.2s
+    }
+
+    .btn-more {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, .15);
+      border: 1px solid rgba(255, 255, 255, .2);
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s
+    }
+
+    .dots {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      display: flex;
+      gap: 6px;
+      z-index: 10
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, .4);
+      transition: all .3s
+    }
+
+    .dot.on {
+      width: 16px;
+      background: #fff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.5)
+    }
+
+    /* SECTION & GRID */
+    .sec {
+      padding: 0 14px;
+      margin-bottom: 24px;
+      transition: padding 0.3s ease;
+    }
+
+    .sec-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px
+    }
+
+    .sec-title {
+      font-size: 20px;
+      font-weight: 800;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sec-count {
+      font-size: 13px;
+      color: rgba(255, 255, 255, .5)
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      transition: all 0.3s ease;
+    }
+
+    /* CARD TỐI ƯU MOBILE */
+    .card {
+      position: relative;
+      border-radius: 16px;
+      cursor: pointer;
+      aspect-ratio: 2/3;
+      padding: 4px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      transition: all 0.2s ease;
+      transform: translateZ(0)
+    }
+
+    .card:active {
+      transform: scale(0.92)
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #111
+    }
+
+    .card-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.5s ease;
+    }
+
+    .card-noposter {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      color: rgba(255, 255, 255, 0.2)
+    }
+
+    .card-g {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(5, 5, 8, 0.95) 0%, rgba(5, 5, 8, 0.1) 50%, transparent 100%);
+      pointer-events: none
+    }
+
+    .card-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(229, 9, 20, 0.85);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 6px;
+      z-index: 3;
+      letter-spacing: 0.5px;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-info {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 8px;
+      z-index: 2;
+      pointer-events: none
+    }
+
+    .card-title {
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin-bottom: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between
+    }
+
+    .card-stars {
+      color: #facc15;
+      font-size: 9.5px;
+      font-weight: 700;
+      opacity: 0.95;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 70%;
+    }
+
+    .card-yr {
+      color: rgba(255, 255, 255, .6);
+      font-size: 9.5px;
+      font-weight: 600
+    }
+
+    /* THANH CUỘN NGANG (TOP RATED / ĐỀ CỬ) */
+    .hrow {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 15px;
+      padding-top: 10px;
+      margin-top: -10px;
+      scroll-snap-type: x mandatory
+    }
+
+    .hcard {
+      flex-shrink: 0;
+      width: 116px;
+      cursor: pointer;
+      scroll-snap-align: start;
+      transform: translateZ(0);
+      transition: all 0.2s ease
+    }
+
+    .hcard:active {
+      transform: scale(0.92)
+    }
+
+    .hcard-img {
+      position: relative;
+      aspect-ratio: 2/3;
+      border-radius: 16px;
+      padding: 4px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      margin-bottom: 8px
+    }
+
+    .hcard-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      background: #111
+    }
+
+    .hcard-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+
+    .hcard-g {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(5, 5, 8, .9) 0%, transparent 60%);
+      pointer-events: none
+    }
+
+    .hcard-sc {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.75);
+      padding: 4px 8px;
+      border-radius: 8px;
+      z-index: 2;
+      pointer-events: none;
+      border: 1px solid rgba(255, 255, 255, 0.1)
+    }
+
+    .hcard-title {
+      color: rgba(255, 255, 255, .9);
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    /* SKELETON LOADING */
+    .skel {
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.05) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 12px;
+      width: 100%;
+      height: 100%
+    }
+
+    @keyframes shimmer {
+      0% {
+        background-position: 200% 0
+      }
+
+      100% {
+        background-position: -200% 0
+      }
+    }
+
+    .card.is-loading .card-inner {
+      background: transparent
+    }
+
+    .card.is-loading .card-info {
+      display: none
+    }
+
+    .card.is-loading .card-badge {
+      display: none
+    }
+
+    /* LOADER & EMPTY */
+    #loader {
+      display: none;
+      justify-content: center;
+      padding: 24px 0
+    }
+
+    .dots-anim {
+      display: flex;
+      gap: 6px
+    }
+
+    .dots-anim span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff;
+      animation: pulse 1s infinite
+    }
+
+    .dots-anim span:nth-child(2) {
+      animation-delay: .2s
+    }
+
+    .dots-anim span:nth-child(3) {
+      animation-delay: .4s
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: .3;
+        transform: scale(.8)
+      }
+
+      50% {
+        opacity: 1;
+        transform: scale(1.2)
+      }
+    }
+
+    #endmsg {
+      display: none;
+      text-align: center;
+      padding: 20px;
+      color: rgba(255, 255, 255, .3);
+      font-size: 13px;
+      font-weight: 600
+    }
+
+    #empty {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 70px 20px;
+      text-align: center
+    }
+
+    #empty .ej {
+      font-size: 50px;
+      margin-bottom: 14px
+    }
+
+    #empty p {
+      color: rgba(255, 255, 255, .5);
+      font-size: 15px
+    }
+
+    /* TRANG PROFILE, SAVED & HISTORY */
+    .fade-transition {
+      transition: opacity 0.3s ease;
+    }
+
+    .pf-header {
+      text-align: center;
+      padding: 40px 20px 20px;
+      background: linear-gradient(180deg, rgba(229, 9, 20, 0.1) 0%, transparent 100%);
+    }
+
+    .pf-av {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.05);
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .pf-name {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 4px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .pf-email {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.5);
+      transition: color 0.3s;
+    }
+
+    .pf-stats {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      padding: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .pf-stat {
+      flex: 1;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 16px 12px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .pf-stat:active {
+      transform: scale(0.96);
+    }
+
+    .pf-sv {
+      font-size: 26px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .pf-sl {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.5);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .pf-menu {
+      padding: 24px 14px;
+    }
+
+    .pf-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.03);
+      margin-bottom: 12px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.2s;
+      transform: translateZ(0)
+    }
+
+    .pf-item:active {
+      transform: scale(0.96);
+    }
+
+    /* NÚT QUAY LẠI VÀ XÓA TẤT CẢ */
+    .back-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.2s;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .back-btn:active {
+      transform: scale(0.9);
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .clear-btn {
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.6);
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      transition: all 0.2s;
+      cursor: pointer;
+      border: 1px solid transparent;
+      flex-shrink: 0;
+    }
+
+    .clear-btn:active {
+      transform: scale(0.95);
+    }
+
+    .clear-btn:hover {
+      color: #e50914;
+      background: rgba(229, 9, 20, 0.1);
+      border-color: rgba(229, 9, 20, 0.3);
+    }
+
+    /* FLOATING BOTTOM NAV (MOBILE) - SLEEK VERSION */
+    #bottom-nav {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translate3d(-50%, 0, 0);
+      width: 92%;
+      max-width: 320px;
+      height: 60px;
+      border-radius: 30px;
+      background: rgba(15, 15, 20, 0.75);
+      backdrop-filter: blur(30px) saturate(200%);
+      -webkit-backdrop-filter: blur(30px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 90;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.4s ease;
+    }
+
+    #bottom-nav.hidden {
+      transform: translate3d(-50%, 150px, 0);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 55px;
+      height: 100%;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 10px;
+      font-weight: 600;
+      gap: 3px;
+      transition: all 0.3s;
+      cursor: pointer;
+    }
+
+    .nav-item.active {
+      color: #fff;
+    }
+
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .nav-item.active svg {
+      transform: translateY(-2px);
+      stroke: #e50914;
+      fill: rgba(229, 9, 20, 0.2);
+    }
+
+    .nav-item:active svg {
+      transform: scale(0.8);
+    }
+
+    /* =======================================================
+   MODALS & OVERLAYS - CHI TIẾT PHIM 
+   ======================================================= */
+    #ov {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(0, 0, 0, .5);
+      align-items: flex-end
+    }
+
+    #ov.show {
+      display: flex;
+      animation: ovin .3s ease-out forwards
+    }
+
+    #ov.hiding {
+      display: flex;
+      animation: ovout .3s ease-in forwards
+    }
+
+    @keyframes ovin {
+      from {
+        opacity: 0
+      }
+
+      to {
+        opacity: 1
+      }
+    }
+
+    @keyframes ovout {
+      from {
+        opacity: 1
+      }
+
+      to {
+        opacity: 0
+      }
+    }
+
+    #sheet {
+      width: 100%;
+      max-height: 92vh;
+      background: rgba(15, 15, 20, 0.75);
+      backdrop-filter: blur(30px) saturate(200%);
+      -webkit-backdrop-filter: blur(30px) saturate(200%);
+      border-radius: 28px 28px 0 0;
+      overflow-y: auto;
+      border-top: 1px solid rgba(255, 255, 255, .15);
+      box-shadow: 0 -10px 50px rgba(0, 0, 0, 0.9);
+      transform: translateZ(0)
+    }
+
+    #ov.show #sheet {
+      animation: sup .35s cubic-bezier(0.2, 0.8, 0.2, 1) forwards
+    }
+
+    #ov.hiding #sheet {
+      animation: sdown .3s cubic-bezier(0.4, 0, 0.2, 1) forwards
+    }
+
+    @keyframes sup {
+      from {
+        transform: translate3d(0, 100%, 0)
+      }
+
+      to {
+        transform: translate3d(0, 0, 0)
+      }
+    }
+
+    @keyframes sdown {
+      from {
+        transform: translate3d(0, 0, 0)
+      }
+
+      to {
+        transform: translate3d(0, 100%, 0)
+      }
+    }
+
+    .sh-back {
+      position: relative;
+      height: 280px;
+      flex-shrink: 0;
+      border-radius: 28px 28px 0 0;
+      overflow: hidden;
+      background: #111
+    }
+
+    .sh-back img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      object-position: center top;
+    }
+
+    .sh-g {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, .2) 0%, rgba(15, 15, 20, 1) 100%);
+      pointer-events: none
+    }
+
+    .sh-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, .5);
+      border: 1px solid rgba(255, 255, 255, .2);
+      color: #fff;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      cursor: pointer;
+      transition: transform 0.2s
+    }
+
+    .sh-close:active {
+      transform: scale(0.85)
+    }
+
+    /* NÚT CHIA SẺ */
+    .sh-share {
+      position: absolute;
+      top: 16px;
+      right: 60px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, .5);
+      border: 1px solid rgba(255, 255, 255, .2);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      cursor: pointer;
+      transition: transform 0.2s
+    }
+
+    .sh-share:active {
+      transform: scale(0.85)
+    }
+
+    .sh-save {
+      position: absolute;
+      top: 16px;
+      right: 104px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, .5);
+      border: 1px solid rgba(255, 255, 255, .2);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      cursor: pointer;
+      transition: transform 0.2s
+    }
+
+    .sh-save:active {
+      transform: scale(0.85)
+    }
+
+    .sh-gchip {
+      position: absolute;
+      bottom: 16px;
+      left: 20px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 16px;
+      border-radius: 20px;
+      z-index: 10
+    }
+
+    .sh-body {
+      padding: 16px 20px 40px;
+      position: relative;
+      z-index: 5
+    }
+
+    .sh-title {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1.3;
+      margin-bottom: 16px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5)
+    }
+
+    .sh-metas {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px
+    }
+
+    .sh-pill {
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(255, 255, 255, .1);
+      border-radius: 14px;
+      padding: 10px 16px;
+      text-align: center
+    }
+
+    .sh-pill-l {
+      color: rgba(255, 255, 255, .5);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      margin-bottom: 4px;
+      font-weight: 600
+    }
+
+    .sh-pill-v {
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700
+    }
+
+    .sh-genres {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 24px
+    }
+
+    .sh-gtag {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 20px
+    }
+
+    .sh-desc-box {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, .05);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 24px
+    }
+
+    .sh-desc-l {
+      color: rgba(255, 255, 255, .6);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .15em;
+      margin-bottom: 12px;
+      font-weight: 700
+    }
+
+    .sh-desc {
+      color: rgba(255, 255, 255, .9);
+      font-size: 15px;
+      line-height: 1.6
+    }
+
+    .btn-trailer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #e50914, #b0060f);
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      margin-bottom: 24px;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), 0 4px 15px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      transition: transform 0.1s
+    }
+
+    .btn-trailer:active {
+      transform: scale(0.97)
+    }
+
+    /* CSS CHUYỂN PHẦN (COLLECTIONS) */
+    .collection-container {
+      margin-bottom: 24px;
+      display: none;
+    }
+
+    .collection-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: rgba(255, 255, 255, 0.6);
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .collection-grid {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scroll-snap-type: x mandatory;
+    }
+
+    .collection-grid::-webkit-scrollbar {
+      display: none;
+    }
+
+    .col-btn {
+      flex-shrink: 0;
+      padding: 12px 24px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      scroll-snap-align: start;
+      white-space: nowrap;
+    }
+
+    .col-btn.active {
+      background: #e50914;
+      border-color: #ff4d4d;
+      box-shadow: 0 4px 10px rgba(229, 9, 20, 0.3);
+    }
+
+    /* CSS TẬP PHIM CHO PHIM BỘ */
+    .ep-container {
+      margin-bottom: 24px;
+      display: none;
+    }
+
+    .ep-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: rgba(255, 255, 255, 0.8);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .server-toggle {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .server-btn {
+      padding: 8px 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .server-btn.active {
+      background: #fff;
+      color: #000;
+      border-color: #fff;
+    }
+
+    .ep-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+      gap: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+      padding-right: 5px;
+    }
+
+    .ep-grid::-webkit-scrollbar {
+      display: block;
+      width: 4px;
+    }
+
+    .ep-grid::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+    }
+
+    .ep-btn {
+      padding: 10px 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ep-btn.active {
+      background: #e50914;
+      border-color: #ff4d4d;
+      box-shadow: 0 4px 10px rgba(229, 9, 20, 0.3);
+    }
+
+    /* CSS CAST (DIỄN VIÊN) */
+    .sh-sub {
+      color: rgba(255, 255, 255, .6);
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: .15em;
+      margin-bottom: 12px;
+      font-weight: 800
+    }
+
+    .cast-row {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 24px;
+      scroll-snap-type: x mandatory
+    }
+
+    .cast-item {
+      flex-shrink: 0;
+      text-align: center;
+      width: 64px;
+      scroll-snap-align: start
+    }
+
+    .cast-av {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      overflow: hidden;
+      margin: 0 auto 6px;
+      border: 2px solid rgba(255, 255, 255, .2);
+      background: rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px
+    }
+
+    .cast-av img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover
+    }
+
+    .cast-name {
+      color: rgba(255, 255, 255, .9);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.3
+    }
+
+    /* INLINE PLAYER & ACTION ROW */
+    .sh-actions-row {
+      display: flex;
+      gap: 10px;
+      overflow: hidden;
+      transition: max-height 0.3s ease, margin 0.3s ease, opacity 0.3s ease;
+      max-height: 80px;
+      opacity: 1;
+      margin-bottom: 8px;
+    }
+
+    .sh-actions-row.hidden {
+      max-height: 0;
+      margin-bottom: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .inline-player-box {
+      position: relative;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 0;
+      transition: max-height 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease, margin 0.3s ease;
+      max-height: 0;
+      opacity: 0;
+      background: #000;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .inline-player-box.show {
+      max-height: 600px;
+      opacity: 1;
+      margin-bottom: 24px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .tr-iframe-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: #000;
+      border-radius: 12px 12px 0 0;
+      overflow: hidden;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      outline: none;
+      background: #000;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* Custom Player Overlay */
+    .pl-ext-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: 0.2s;
+    }
+
+    .pl-ext-btn:active {
+      transform: scale(0.85)
+    }
+
+    .pl-menu {
+      position: absolute;
+      top: 54px;
+      right: 12px;
+      background: rgba(20, 20, 25, 0.95);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 10px;
+      z-index: 15;
+      display: none;
+      width: 160px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    }
+
+    .pl-menu.show {
+      display: block;
+      animation: toastIn 0.2s forwards;
+    }
+
+    .pl-rate-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      background: transparent;
+      color: #fff;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      border: 1px solid transparent;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pl-rate-btn:last-child {
+      margin-bottom: 0;
+    }
+
+    .pl-rate-btn.active {
+      color: #e50914;
+      background: rgba(229, 9, 20, 0.1);
+      border-color: rgba(229, 9, 20, 0.2);
+    }
+
+    .pl-rate-btn.active::after {
+      content: "✓";
+      font-weight: 900;
+    }
+
+    .pl-rate-btn:active {
+      transform: scale(0.96);
+    }
+
+    .pl-skip-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 40%;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 1;
+      pointer-events: none;
+    }
+
+    .pl-sz-left {
+      left: 0;
+    }
+
+    .pl-sz-right {
+      right: 0;
+    }
+
+    .pl-skip-btn {
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+    }
+
+    .pl-skip-btn:active {
+      transform: scale(0.85);
+      background: rgba(229, 9, 20, 0.7);
+    }
+
+    /* Double-tap Skip Ripple */
+    .skip-ripple {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(6px);
+      border-radius: 12px;
+      padding: 8px 16px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 20;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .skip-ripple.show {
+      animation: ripplePop 0.6s ease forwards;
+    }
+
+    @keyframes ripplePop {
+      0% {
+        opacity: 0;
+        transform: translateY(-50%) scale(0.8)
+      }
+
+      20% {
+        opacity: 1;
+        transform: translateY(-50%) scale(1.05)
+      }
+
+      70% {
+        opacity: 1;
+        transform: translateY(-50%) scale(1)
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(-50%) scale(0.9)
+      }
+    }
+
+    /* Auto-Next Overlay */
+    .pl-next-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      z-index: 30;
+      border-radius: 12px 12px 0 0;
+    }
+
+    .pl-next-overlay.show {
+      display: flex;
+      animation: toastIn 0.3s forwards;
+    }
+
+    .pl-next-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pl-next-label {
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .pl-next-countdown-wrap {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pl-next-countdown-wrap span {
+      position: absolute;
+      font-size: 22px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .pl-countdown-ring {
+      width: 56px;
+      height: 56px;
+      transform: rotate(-90deg);
+    }
+
+    .pl-ring-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.15);
+      stroke-width: 3;
+    }
+
+    .pl-ring-fill {
+      fill: none;
+      stroke: #e50914;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-dasharray: 113.1;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 1s linear;
+    }
+
+    .pl-next-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .pl-next-skip-btn {
+      padding: 10px 20px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .pl-next-go-btn {
+      padding: 10px 22px;
+      border-radius: 20px;
+      background: #e50914;
+      border: none;
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* ADVANCED FILTER */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .filter-bar .tabs {
+      flex: 1;
+    }
+
+    .filter-toggle-btn {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: rgba(255, 255, 255, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-left: 8px;
+    }
+
+    .filter-toggle-btn.active {
+      background: rgba(229, 9, 20, 0.2);
+      border-color: rgba(229, 9, 20, 0.5);
+      color: #e50914;
+    }
+
+    .filter-panel {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height 0.35s ease, opacity 0.25s ease, padding 0.3s ease;
+      padding: 0 14px;
+    }
+
+    .filter-panel.show {
+      max-height: 200px;
+      opacity: 1;
+      padding: 12px 14px 8px;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-group {
+      flex: 1;
+      min-width: 90px;
+    }
+
+    .filter-group label {
+      display: block;
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.5);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .filter-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+    }
+
+    .filter-group select:focus {
+      border-color: rgba(229, 9, 20, 0.5);
+      outline: none;
+    }
+
+    .filter-group select option {
+      background: #1a1a2e;
+      color: #fff;
+    }
+
+    .filter-reset-btn {
+      margin-top: 8px;
+      padding: 6px 16px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    /* COMMENT SECTION */
+    .comment-section {
+      margin-top: 24px;
+    }
+
+    .comment-count {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.4);
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .comment-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 8px 12px;
+      transition: border-color 0.2s;
+    }
+
+    .comment-input-wrap:focus-within {
+      border-color: rgba(229, 9, 20, 0.5);
+    }
+
+    .comment-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: rgba(255, 255, 255, 0.5);
+      overflow: hidden;
+    }
+
+    .comment-input-wrap input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+    }
+
+    .comment-input-wrap input::placeholder {
+      color: rgba(255, 255, 255, 0.3);
+    }
+
+    .comment-send-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #e50914;
+      border: none;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.2s;
+      opacity: 0.6;
+    }
+
+    .comment-send-btn:active {
+      transform: scale(0.85);
+    }
+
+    .comment-send-btn.ready {
+      opacity: 1;
+      box-shadow: 0 4px 12px rgba(229, 9, 20, 0.4);
+    }
+
+    .comment-login-prompt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .comment-login-prompt span {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.5);
+      font-weight: 600;
+    }
+
+    .comment-login-prompt button {
+      padding: 8px 18px;
+      border-radius: 10px;
+      background: #e50914;
+      border: none;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .comment-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .comment-item {
+      display: flex;
+      gap: 10px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      animation: fadeView 0.3s ease-out;
+    }
+
+    .comment-item .c-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(229, 9, 20, 0.3), rgba(229, 9, 20, 0.1));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .comment-item .c-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .comment-item .c-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .comment-item .c-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .comment-item .c-time {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.3);
+      font-weight: 500;
+    }
+
+    .comment-item .c-text {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.8);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .comment-item .c-delete {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      margin-top: 4px;
+      display: inline-block;
+    }
+
+    .comment-item .c-delete:hover {
+      color: #e50914;
+    }
+
+    .comment-empty {
+      text-align: center;
+      padding: 24px;
+      color: rgba(255, 255, 255, 0.25);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* CUSTOM MODALS & TOASTS */
+    #toast-container {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+      width: 90%;
+      max-width: 400px;
+    }
+
+    .toast {
+      background: rgba(20, 20, 30, 0.85);
+      backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      padding: 14px 20px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: toastIn 0.4s forwards;
+    }
+
+    .toast.hiding {
+      animation: toastOut 0.3s ease-in forwards;
+    }
+
+    .toast.success {
+      border-left: 4px solid #4ade80;
+    }
+
+    .toast.error {
+      border-left: 4px solid #f87171;
+    }
+
+    .toast.info {
+      border-left: 4px solid #60efff;
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.9);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes toastOut {
+      from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      to {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.9);
+      }
+    }
+
+    /* CSS MODAL AUTH */
+    .custom-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 5000;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .custom-modal-overlay.show {
+      display: flex;
+      animation: fadeInDown 0.25s forwards;
+    }
+
+    .custom-modal-overlay.hiding {
+      display: flex;
+      animation: fadeOutUp 0.25s forwards;
+    }
+
+    @keyframes fadeOutUp {
+      from {
+        opacity: 1;
+        transform: translate3d(0, 0, 0)
+      }
+
+      to {
+        opacity: 0;
+        transform: translate3d(0, -10px, 0)
+      }
+    }
+
+    .custom-modal-box {
+      width: 100%;
+      max-width: 320px;
+      background: rgba(20, 20, 30, 0.65);
+      backdrop-filter: blur(30px);
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 24px;
+      text-align: center;
+      position: relative;
+    }
+
+    .custom-modal-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .custom-modal-msg {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.7);
+      margin-bottom: 24px;
+    }
+
+    .custom-modal-btns {
+      display: flex;
+      gap: 10px;
+    }
+
+    .custom-modal-btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+
+    .btn-confirm {
+      background: linear-gradient(135deg, #e50914, #b0060f);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .auth-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      cursor: pointer;
+      transition: transform 0.2s
+    }
+
+    .auth-input-group {
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .auth-input-group label {
+      display: block;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.7);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+      font-weight: 700
+    }
+
+    .pwd-wrapper {
+      position: relative;
+    }
+
+    .auth-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: #fff;
+      font-size: 15px;
+      transition: all 0.2s;
+    }
+
+    .pwd-wrapper .auth-input {
+      padding-right: 44px;
+    }
+
+    .auth-input:focus {
+      border-color: rgba(229, 9, 20, 0.6);
+      background: rgba(255, 255, 255, 0.1)
+    }
+
+    .pwd-toggle {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .auth-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #e50914, #b0060f);
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      margin-top: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+    }
+
+    .auth-switch {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.7)
+    }
+
+    .auth-switch span {
+      color: #e50914;
+      font-weight: 700;
+      cursor: pointer
+    }
+
+    /* HIỆU ỨNG MƯỢT CHO FORM TÊN HIỂN THỊ VÀ QUÊN MẬT KHẨU */
+    .name-group {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      margin-bottom: 0;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .name-group.show {
+      max-height: 80px;
+      opacity: 1;
+      margin-bottom: 16px;
+    }
+
+    .forgot-pwd-group {
+      max-height: 30px;
+      opacity: 1;
+      overflow: hidden;
+      margin-top: -10px;
+      margin-bottom: 15px;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      text-align: right;
+      font-size: 12px;
+    }
+
+    .forgot-pwd-group.hide {
+      max-height: 0;
+      opacity: 0;
+      margin-top: 0;
+      margin-bottom: 0;
+      pointer-events: none;
+    }
+
+    /* HOVER EFFECT DÀNH CHO DESKTOP */
+    @media (hover: hover) and (pointer: fine) {
+      .card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+        border-color: rgba(229, 9, 20, 0.4);
+        z-index: 10;
+      }
+
+      .card:hover .card-inner img {
+        transform: scale(1.05);
+      }
+
+      .hcard:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+        border-color: rgba(229, 9, 20, 0.4);
+      }
+
+      .hcard:hover .hcard-inner img {
+        transform: scale(1.05);
+      }
+
+      .col-btn:hover:not(.active),
+      .ep-btn:hover:not(.active) {
+        transform: translateY(-3px);
+        background: rgba(255, 255, 255, 0.15);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+      }
+
+      .pf-item:hover {
+        transform: scale(1.02);
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.15);
+      }
+
+      .btn-watch:hover {
+        transform: scale(1.03);
+        box-shadow: 0 8px 25px rgba(229, 9, 20, 0.4);
+      }
+
+      .btn-more:hover {
+        background: rgba(255, 255, 255, 0.25);
+      }
+    }
+
+    @media (min-width: 768px) {
+      body {
+        display: flex;
+        justify-content: center;
+      }
+
+      #app {
+        width: 100%;
+        max-width: 1200px;
+        margin: 0;
+        padding-left: 240px;
+        padding-bottom: 40px;
+      }
+
+      #bottom-nav {
+        left: 0;
+        top: 0;
+        bottom: 0;
+        transform: none !important;
+        width: 240px;
+        max-width: 240px;
+        height: 100vh;
+        border-radius: 0;
+        flex-direction: column;
+        justify-content: flex-start;
+        padding-top: 30px;
+        background: rgba(10, 10, 15, 0.85);
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: none;
+        border-top: none;
+        border-bottom: none;
+        border-left: none;
+      }
+
+      #bottom-nav.hidden {
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        transform: none !important;
+      }
+
+      .nav-item {
+        width: 100%;
+        height: 56px;
+        flex-direction: row;
+        justify-content: flex-start;
+        padding-left: 30px;
+        font-size: 16px;
+        gap: 16px;
+        margin-bottom: 10px;
+      }
+
+      .nav-item svg {
+        width: 24px;
+        height: 24px;
+      }
+
+      #hdr,
+      .sec {
+        padding-left: 40px;
+        padding-right: 40px;
+      }
+
+      .grid {
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 24px;
+      }
+
+      #hero {
+        height: 50vh;
+        min-height: 400px;
+        margin: 24px 40px 40px;
+        border-radius: 24px;
+      }
+
+      /* Phục hồi kích thước text thẻ phim trên Desktop */
+      .card-title {
+        font-size: 14px;
+      }
+
+      .card-stars {
+        font-size: 12px;
+      }
+
+      .card-yr {
+        font-size: 12px;
+      }
+
+      .card-badge {
+        font-size: 11px;
+        padding: 4px 8px;
+        top: 8px;
+        right: 8px;
+      }
+
+      .tab {
+        font-size: 15px;
+        padding: 12px 24px;
+      }
+
+      #toast-container {
+        left: calc(50% + 120px);
+      }
+
+      #ov {
+        left: 240px;
+        padding: 40px;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .custom-modal-overlay {
+        padding-left: 240px;
+      }
+
+      #sheet {
+        max-width: 800px;
+        height: auto;
+        max-height: 85vh;
+        border-radius: 28px;
+        display: block;
+        overflow-y: auto;
+      }
+
+      .sh-back {
+        height: 400px;
+        border-radius: 28px 28px 0 0;
+      }
+
+      .sh-body {
+        padding: 30px 40px 40px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="ambient-bg" id="ambient-bg"></div>
+  <div class="liquid-bg"></div>
+
+  <!-- SPLASH SCREEN -->
+  <div id="splash">
+    <div class="splash-logo">Film<b>VN</b></div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <!-- CUSTOM MODAL: XÁC NHẬN -->
+  <div id="confirm-modal" class="custom-modal-overlay" onclick="closeConfirmModal(event)">
+    <div class="custom-modal-box">
+      <div class="custom-modal-title" id="confirm-title">Xác nhận</div>
+      <div class="custom-modal-msg" id="confirm-msg">Bạn có chắc chắn?</div>
+      <div class="custom-modal-btns">
+        <button type="button" class="custom-modal-btn btn-cancel" onclick="closeConfirmModal(event, true)">Hủy</button>
+        <button type="button" class="custom-modal-btn btn-confirm" id="confirm-action-btn">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM MODAL: ĐỔI MẬT KHẨU -->
+  <div id="pwd-modal" class="custom-modal-overlay" onclick="closePwdModal(event)">
+    <div class="custom-modal-box">
+      <div class="custom-modal-title">Đổi Mật Khẩu</div>
+      <div class="custom-modal-msg" style="margin-bottom: 12px;">Vui lòng nhập mật khẩu mới (Tối thiểu 6 ký tự).</div>
+      <div id="pwd-modal-error" style="color:#f87171; font-size:12px; margin-bottom:10px; min-height:15px;"></div>
+
+      <div class="auth-input-group" style="margin-bottom: 20px; text-align: left;">
+        <div class="pwd-wrapper">
+          <input type="password" id="new-pwd-input" class="auth-input" placeholder="Mật khẩu mới...">
+          <button type="button" class="pwd-toggle"
+            onclick="togglePasswordVisibility('new-pwd-input', 'eye-icon-new', 'eye-off-icon-new')">
+            <svg id="eye-off-icon-new" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+              </path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+            <svg id="eye-icon-new" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+              style="display:none;">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="custom-modal-btns">
+        <button type="button" class="custom-modal-btn btn-cancel" onclick="closePwdModal(event, true)">Hủy</button>
+        <button type="button" class="custom-modal-btn btn-confirm" id="save-pwd-btn" onclick="submitNewPassword()">Lưu
+          lại</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ĐĂNG NHẬP / ĐĂNG KÝ -->
+  <div id="auth-modal" class="custom-modal-overlay" onclick="closeAuthModal(event)">
+    <form class="custom-modal-box" style="max-width: 340px; padding: 30px 24px;" onsubmit="submitAuth(event)">
+      <button type="button" class="auth-close" onclick="closeAuthModal(event, true)">✕</button>
+      <h3 class="custom-modal-title" id="auth-title">Đăng nhập</h3>
+      <div id="auth-error" style="color:#ff4d4d;font-size:12px;margin-bottom:16px;min-height:15px;font-weight:600">
+      </div>
+
+      <div class="auth-input-group name-group" id="auth-name-group">
+        <label>Tên hiển thị</label>
+        <input type="text" id="auth-name" class="auth-input" placeholder="Vd: Cinephile 9x">
+      </div>
+      <div class="auth-input-group">
+        <label>Email</label>
+        <input type="email" id="auth-email" class="auth-input" placeholder="email@example.com">
+      </div>
+      <div class="auth-input-group">
+        <label>Mật khẩu</label>
+        <div class="pwd-wrapper">
+          <input type="password" id="auth-pwd" class="auth-input" placeholder="Từ 6 ký tự trở lên">
+          <button type="button" class="pwd-toggle"
+            onclick="togglePasswordVisibility('auth-pwd', 'eye-icon', 'eye-off-icon')">
+            <svg id="eye-off-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+              </path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+            <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+              style="display:none;">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="auth-forgot-pwd" class="forgot-pwd-group">
+        <span style="color: rgba(255,255,255,0.5); cursor: pointer;" onclick="handleForgotPassword()">Quên mật
+          khẩu?</span>
+      </div>
+
+      <button type="submit" class="auth-btn" id="auth-submit-btn">Đăng nhập</button>
+      <div class="auth-switch"><span id="auth-switch-text" onclick="toggleAuthMode()">Chưa có tài khoản? Đăng ký
+          ngay</span></div>
+    </form>
+  </div>
+
+  <div id="app">
+    <div id="hdr">
+      <div class="hdr-row">
+        <div class="logo" onclick="switchView('home')">Film<b>VN</b></div>
+      </div>
+      <div class="search-box" id="srch-box">
+        <input id="srch-in" type="search" enterkeyhint="search" placeholder="Tìm kiếm tên phim..."
+          onkeydown="if(event.key === 'Enter') { this.blur(); doSearch(this.value); }">
+        <button class="search-x" onclick="clearSearch()">✕</button>
+      </div>
+      <div class="filter-bar">
+        <div class="tabs" id="tabs"></div>
+        <button class="filter-toggle-btn" id="filter-toggle-btn" onclick="toggleFilterPanel()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="12" y1="18" x2="20" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="filter-panel" id="filter-panel">
+        <div class="filter-row">
+          <div class="filter-group">
+            <label>Thể loại</label>
+            <select id="filter-category" onchange="applyFilters()">
+              <option value="">Tất cả</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Quốc gia</label>
+            <select id="filter-country" onchange="applyFilters()">
+              <option value="">Tất cả</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Năm</label>
+            <select id="filter-year" onchange="applyFilters()">
+              <option value="">Tất cả</option>
+            </select>
+          </div>
+        </div>
+        <button class="filter-reset-btn" onclick="resetFilters()">Xóa bộ lọc</button>
+      </div>
+    </div>
+
+    <div id="main-view" class="view-sec">
+      <!-- HERO -->
+      <div id="hero">
+        <div class="hero-inner">
+          <img id="hero-img" src="" alt="">
+          <div class="hero-g1"></div>
+          <div class="hero-body">
+            <div class="hero-score" id="h-score" style="font-weight:800">HD - Vietsub</div>
+            <div class="hero-title" id="h-title"></div>
+            <div class="hero-desc" id="h-desc"></div>
+            <div class="hero-btns">
+              <button class="btn-more" onclick="openHeroDetail()">▶ Xem ngay</button>
+              <button class="btn-more" onclick="openHeroDetail()">Chi tiết</button>
+            </div>
+          </div>
+        </div>
+        <div class="dots" id="dots"></div>
+      </div>
+
+      <!-- TIẾP TỤC XEM -->
+      <div class="sec" id="continue-sec" style="display:none">
+        <div class="sec-hdr">
+          <span class="sec-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e50914" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg> Tiếp Tục Xem
+          </span>
+        </div>
+        <div class="hrow" id="continue-row"></div>
+      </div>
+
+      <!-- ĐỀ CỬ PHIM BỘ -->
+      <div class="sec" id="tr-sec" style="display:none">
+        <div class="sec-hdr"><span class="sec-title">⭐ Phim Bộ Đề Cử</span></div>
+        <div class="hrow" id="tr-row"></div>
+      </div>
+
+      <!-- DANH SÁCH LƯỚI PHIM -->
+      <div class="sec">
+        <div class="sec-hdr">
+          <span class="sec-title" id="sec-title">🔥 Mới Cập Nhật</span>
+          <span class="sec-count" id="sec-count"></span>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div id="empty">
+          <div class="ej" style="color:rgba(255,255,255,0.2);">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+              <line x1="7" y1="2" x2="7" y2="22"></line>
+              <line x1="17" y1="2" x2="17" y2="22"></line>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <line x1="2" y1="7" x2="7" y2="7"></line>
+              <line x1="2" y1="17" x2="7" y2="17"></line>
+              <line x1="17" y1="17" x2="22" y2="17"></line>
+              <line x1="17" y1="7" x2="22" y2="7"></line>
+            </svg>
+          </div>
+          <p style="margin-bottom: 6px;">Không tìm thấy nội dung phù hợp</p>
+          <span style="font-size: 12px; color: rgba(255,255,255,0.4);">Mẹo: Hãy thử tìm bằng tên tiếng Việt (VD: Người
+            Nhện)</span>
+        </div>
+      </div>
+      <div id="loader">
+        <div class="dots-anim"><span></span><span></span><span></span></div>
+      </div>
+      <div id="endmsg">— BẠN ĐÃ XEM HẾT DANH SÁCH —</div>
+    </div>
+
+    <!-- VIEW: PHIM ĐÃ LƯU -->
+    <div id="saved-view" class="view-sec" style="display:none;">
+      <div class="sec-hdr"
+        style="padding:14px; margin-top:10px; display:flex; align-items:center; justify-content:space-between;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button class="back-btn" onclick="switchView('profile')" title="Quay lại">
+            <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <span class="sec-title" style="display:flex; align-items:center; gap:6px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e50914" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg> Phim Đã Lưu
+          </span>
+        </div>
+        <button id="btn-clear-saved" class="clear-btn" style="display:none;" onclick="clearAllSaved()">Xóa tất
+          cả</button>
+      </div>
+      <div class="grid" id="saved-grid" style="padding:0 14px;"></div>
+
+      <div id="saved-empty" style="display:none; text-align:center; padding:70px 20px;">
+        <div id="saved-empty-icon"
+          style="margin-bottom:14px; display:flex; justify-content:center; color:rgba(255,255,255,0.2);">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </div>
+        <p id="saved-empty-msg" style="color:rgba(255,255,255,0.5); font-size:14px;">Chưa có phim nào được lưu.</p>
+        <button id="saved-login-btn" onclick="openAuthModal()"
+          style="display:none; margin-top:20px; padding:12px 24px; border-radius:14px; background:linear-gradient(135deg,#e50914,#b0060f); color:#fff; font-weight:800; font-size:14px; border:none; margin-left:auto; margin-right:auto;">Đăng
+          nhập ngay</button>
+      </div>
+    </div>
+
+    <!-- VIEW: LỊCH SỬ XEM -->
+    <div id="history-view" class="view-sec" style="display:none;">
+      <div class="sec-hdr"
+        style="padding:14px; margin-top:10px; display:flex; align-items:center; justify-content:space-between;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button class="back-btn" onclick="switchView('profile')" title="Quay lại">
+            <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <span class="sec-title" style="display:flex; align-items:center; gap:6px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e50914" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg> Lịch sử xem
+          </span>
+        </div>
+        <button id="btn-clear-history" class="clear-btn" style="display:none;" onclick="clearAllHistory()">Xóa tất
+          cả</button>
+      </div>
+      <div class="grid" id="history-grid" style="padding:0 14px;"></div>
+
+      <div id="history-empty" style="display:none; text-align:center; padding:70px 20px;">
+        <div id="history-empty-icon"
+          style="margin-bottom:14px; display:flex; justify-content:center; color:rgba(255,255,255,0.2);">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+        <p id="history-empty-msg" style="color:rgba(255,255,255,0.5); font-size:14px;">Chưa có phim nào trong lịch sử.
+        </p>
+        <button id="history-login-btn" onclick="openAuthModal()"
+          style="display:none; margin-top:20px; padding:12px 24px; border-radius:14px; background:linear-gradient(135deg,#e50914,#b0060f); color:#fff; font-weight:800; font-size:14px; border:none; margin-left:auto; margin-right:auto;">Đăng
+          nhập ngay</button>
+      </div>
+    </div>
+
+    <!-- VIEW: CÁ NHÂN (PROFILE) -->
+    <div id="profile-view" class="view-sec" style="display:none;">
+      <div class="pf-header" id="pf-header-wrap">
+        <div class="pf-av">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </div>
+        <h2 class="pf-name" id="pf-name">Khách</h2>
+        <p class="pf-email" id="pf-status">Đang tải...</p>
+      </div>
+      <div class="pf-stats">
+        <div class="pf-stat" onclick="switchView('saved')">
+          <div class="pf-sv" id="pf-saved-count">0</div>
+          <div class="pf-sl">Đã lưu</div>
+        </div>
+        <div class="pf-stat" onclick="switchView('history')">
+          <div class="pf-sv" id="pf-history-count">0</div>
+          <div class="pf-sl">Đã xem</div>
+        </div>
+      </div>
+      <div class="pf-menu">
+        <div class="pf-item" id="pf-login-btn" onclick="openAuthModal()"
+          style="display:none; justify-content:center; background:linear-gradient(135deg,rgba(229,9,20,0.2),rgba(176,6,15,0.2)); border-color:rgba(229,9,20,0.5);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+            <polyline points="10 17 15 12 10 7"></polyline>
+            <line x1="15" y1="12" x2="3" y2="12"></line>
+          </svg> Đăng nhập / Đăng ký
+        </div>
+        <div class="pf-item" id="pf-change-pwd-btn" style="display:none;" onclick="openPwdModal()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg> Đổi mật khẩu
+        </div>
+        <div class="pf-item" onclick="switchView('saved')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg> Phim đã lưu
+        </div>
+        <div class="pf-item" onclick="switchView('history')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg> Lịch sử xem
+        </div>
+        <div class="pf-item" id="pf-logout-btn" style="color:#e50914; display:none;" onclick="handleLogout()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg> Đăng xuất
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav id="bottom-nav">
+    <button class="nav-item active" onclick="switchView('home')"><svg viewBox="0 0 24 24">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+      </svg><span>Trang chủ</span></button>
+    <button class="nav-item" onclick="switchView('search')"><svg viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg><span>Tìm kiếm</span></button>
+    <button class="nav-item" onclick="switchView('profile')"><svg viewBox="0 0 24 24">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg><span>Cá nhân</span></button>
+  </nav>
+
+  <!-- OVERLAY THÔNG TIN PHIM -->
+  <div id="ov" onclick="ovClick(event)">
+    <div id="sheet">
+      <div class="sh-back">
+        <img id="sh-back-img" src="" alt="">
+        <div class="sh-g"></div>
+        <button class="sh-close" onclick="closeSheet()">✕</button>
+        <button class="sh-share" onclick="shareMovie()" title="Chia sẻ">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+        </button>
+        <button class="sh-save" id="sh-save-btn" onclick="toggleSave()"></button>
+      </div>
+      <div class="sh-body">
+        <div class="sh-title" id="sh-title">Đang tải dữ liệu...</div>
+        <div class="sh-metas" id="sh-metas"></div>
+
+        <div class="sh-genres" id="sh-genres"></div>
+
+        <div id="sh-actions-row" class="sh-actions-row">
+          <button class="btn-trailer" id="sh-play-btn" style="flex:2; margin-bottom:0; font-size:16px;">▶ XEM PHIM
+          </button>
+          <button class="btn-trailer" id="sh-trailer-btn"
+            style="flex:1; margin-bottom:0; background:rgba(255,255,255,0.15); border-color:rgba(255,255,255,0.2); font-size:14px; display:none;">Trailer</button>
+        </div>
+
+        <div id="inline-player-box" class="inline-player-box">
+          <button class="pl-ext-btn" id="pl-pip-btn" onclick="togglePiP()" style="display:none; right:54px;"
+            title="Thu nhỏ video">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="2"></rect>
+              <rect x="12" y="12" width="9" height="9" rx="1" fill="currentColor" opacity="0.3"></rect>
+            </svg>
+          </button>
+          <button class="pl-ext-btn" id="pl-ext-btn" onclick="togglePlayerMenu()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+              </path>
+            </svg>
+          </button>
+          <div class="pl-menu" id="pl-menu">
+            <div
+              style="font-size:11px; color:rgba(255,255,255,0.5); text-transform:uppercase; margin-bottom:8px; padding-left:4px; font-weight:800; letter-spacing:0.1em;">
+              Tốc độ phát</div>
+            <button class="pl-rate-btn active" data-rate="1" onclick="setPlaybackRate(1, this)">1.0x</button>
+            <button class="pl-rate-btn" data-rate="1.25" onclick="setPlaybackRate(1.25, this)">1.25x</button>
+            <button class="pl-rate-btn" data-rate="1.5" onclick="setPlaybackRate(1.5, this)">1.5x</button>
+            <button class="pl-rate-btn" data-rate="2" onclick="setPlaybackRate(2, this)">2.0x</button>
+          </div>
+          <div class="tr-iframe-container" id="player-tap-area">
+            <div
+              style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.6);font-size:13px;z-index:2;pointer-events:none;"
+              id="player-status">Đang tải luồng video chất lượng cao...</div>
+            <video id="native-player" controls playsinline style="display:none;"></video>
+            <iframe id="tr-iframe" src="" frameborder="0" allowfullscreen style="display:none;"></iframe>
+            <div class="pl-skip-zone pl-sz-left" id="pl-sz-left" style="display:none;">
+              <div class="pl-skip-btn" onclick="skipPlayer(-10)"><svg width="20" height="20" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"></path>
+                </svg></div>
+            </div>
+            <div class="pl-skip-zone pl-sz-right" id="pl-sz-right" style="display:none;">
+              <div class="pl-skip-btn" onclick="skipPlayer(10)"><svg width="20" height="20" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M13 17l5-5-5-5M6 17l5-5-5-5"></path>
+                </svg></div>
+            </div>
+            <!-- Double-tap ripple labels -->
+            <div class="skip-ripple" id="skip-ripple-left" style="left:15%;"></div>
+            <div class="skip-ripple" id="skip-ripple-right" style="right:15%;"></div>
+            <!-- Auto-next overlay -->
+            <div id="pl-next-overlay" class="pl-next-overlay">
+              <div class="pl-next-info">
+                <div class="pl-next-label">Tập tiếp theo</div>
+                <div class="pl-next-countdown-wrap">
+                  <svg class="pl-countdown-ring" viewBox="0 0 44 44">
+                    <circle class="pl-ring-bg" cx="22" cy="22" r="18" />
+                    <circle class="pl-ring-fill" id="pl-ring-fill" cx="22" cy="22" r="18" />
+                  </svg>
+                  <span id="pl-next-count">5</span>
+                </div>
+              </div>
+              <div class="pl-next-actions">
+                <button class="pl-next-skip-btn" onclick="cancelAutoNext()">Huỷ</button>
+                <button class="pl-next-go-btn" onclick="goNextEpisode()">Chuyển ngay ▶</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="collection-container" class="collection-container">
+          <div class="collection-title"><span style="color:#e50914; font-size:14px;"></span> Seasons </div>
+          <div class="collection-grid" id="collection-grid"></div>
+        </div>
+
+        <div id="ep-container" class="ep-container">
+          <div class="ep-title">
+            <span>Chọn Tập Phim</span>
+            <div id="server-toggle" class="server-toggle" style="display:none;"></div>
+          </div>
+          <div class="ep-grid" id="ep-grid"></div>
+        </div>
+
+        <div class="sh-desc-box">
+          <div class="sh-desc-l">Tóm tắt nội dung</div>
+          <div class="sh-desc" id="sh-desc"></div>
+        </div>
+
+        <div id="sh-cast" style="display:none">
+          <div class="sh-sub">Diễn Viên Nổi Bật</div>
+          <div class="cast-row" id="cast-row"></div>
+        </div>
+
+        <!-- BÌNH LUẬN -->
+        <div id="comment-section" class="comment-section">
+          <div class="sh-sub" style="display:flex; align-items:center; justify-content:space-between;">
+            <span>💬 Bình luận</span>
+            <span class="comment-count" id="comment-count"></span>
+          </div>
+          <div class="comment-input-wrap" id="comment-input-wrap">
+            <div class="comment-avatar" id="comment-avatar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </div>
+            <input type="text" id="comment-input" placeholder="Viết bình luận..." maxlength="500">
+            <button class="comment-send-btn" id="comment-send-btn" onclick="postComment()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+          <div id="comment-login-prompt" class="comment-login-prompt" style="display:none;">
+            <span>Đăng nhập để bình luận</span>
+            <button onclick="openAuthModal()">Đăng nhập</button>
+          </div>
+          <div id="comment-list" class="comment-list"></div>
+          <div id="comment-empty" class="comment-empty">Chưa có bình luận nào. Hãy là người đầu tiên!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+
+  <script type="module">
+    // --- GLOBAL ERROR HANDLER ---
+    window.addEventListener('unhandledrejection', function (event) {
+      if (event.reason && event.reason.name === 'AbortError') {
+        event.preventDefault(); // Ẩn lỗi AbortError vô hại do cơ chế của video HTML5
+      }
+    });
+
+    // --- SAFE HISTORY API WRAPPERS ---
+    let historyEnabled = true;
+    function safePushState(state, url) {
+      if (!historyEnabled) return;
+      try { history.pushState(state, "", url); }
+      catch (e) { historyEnabled = false; }
+    }
+    function safeReplaceState(state, url) {
+      if (!historyEnabled) return;
+      try { history.replaceState(state, "", url); }
+      catch (e) { historyEnabled = false; }
+    }
+
+    // --- BỘ QUẢN LÝ LỊCH SỬ NÚT BACK (HISTORY API) ---
+    window.addEventListener('popstate', function (e) {
+      if (!historyEnabled) return;
+      let handled = false;
+
+      // 1. Đóng Video Player nếu đang mở (Đã chuyển sang Inline Player, phần đóng sẽ do closeSheet đảm nhận)
+
+      // 2. Đóng Modal Xác nhận nếu đang mở
+      const confirmModal = document.getElementById('confirm-modal');
+      if (!handled && confirmModal && confirmModal.classList.contains('show') && !confirmModal.classList.contains('hiding')) {
+        closeConfirmModal(null, true, true);
+        handled = true;
+      }
+
+      // 3. Đóng Modal Đổi mật khẩu nếu đang mở
+      const pwdModal = document.getElementById('pwd-modal');
+      if (!handled && pwdModal && pwdModal.classList.contains('show') && !pwdModal.classList.contains('hiding')) {
+        closePwdModal(null, true, true);
+        handled = true;
+      }
+
+      // 4. Đóng Modal Đăng nhập nếu đang mở
+      const authModal = document.getElementById('auth-modal');
+      if (!handled && authModal && authModal.classList.contains('show') && !authModal.classList.contains('hiding')) {
+        closeAuthModal(null, true, true);
+        handled = true;
+      }
+
+      // 5. Đóng Bảng Chi Tiết Phim nếu đang mở
+      const ov = document.getElementById('ov');
+      if (!handled && ov && ov.classList.contains('show') && !ov.classList.contains('hiding')) {
+        closeSheet(true);
+        handled = true;
+      }
+
+      // 6. Nếu không có bảng nào đang bật, điều hướng về Tab cũ
+      if (!handled) {
+        if (e.state && e.state.tab) {
+          switchView(e.state.tab, true);
+        } else {
+          switchView('home', true);
+        }
+      }
+    });
+
+    // --- KHAI BÁO BIẾN FIREBASE GLOBAL ---
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, sendPasswordResetEmail, updatePassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, addDoc, query, orderBy, serverTimestamp, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    let db = null;
+    let auth = null;
+    let userId = null;
+    let isGuestUser = true;
+    let unsubscribeSaved = null;
+    let unsubscribeHistory = null;
+    let isAuthRegisterMode = false;
+    let confirmCallback = null;
+    let currentDetailId = null;
+    let hlsInstance = null;
+
+    const API_BASE = 'https://phimapi.com';
+    const IMG_BASE = 'https://phimimg.com/';
+
+    // ẢNH DỰ PHÒNG KHI POSTER BỊ LỖI
+    const IMG_ERR = `onerror="this.parentElement.innerHTML='<div class=\\'card-noposter\\'><svg width=\\'32\\' height=\\'32\\' viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'currentColor\\' stroke-width=\\'1.5\\' stroke-linecap=\\'round\\' stroke-linejoin=\\'round\\'><rect x=\\'2\\' y=\\'2\\' width=\\'20\\' height=\\'20\\' rx=\\'2.18\\' ry=\\'2.18\\'></rect><line x1=\\'7\\' y1=\\'2\\' x2=\\'7\\' y2=\\'22\\'></line><line x1=\\'17\\' y1=\\'2\\' x2=\\'17\\' y2=\\'22\\'></line><line x1=\\'2\\' y1=\\'12\\' x2=\\'22\\' y2=\\'12\\'></line><line x1=\\'2\\' y1=\\'7\\' x2=\\'7\\' y2=\\'7\\'></line><line x1=\\'2\\' y1=\\'17\\' x2=\\'7\\' y2=\\'17\\'></line><line x1=\\'17\\' y1=\\'17\\' x2=\\'22\\' y2=\\'17\\'></line><line x1=\\'17\\' y1=\\'7\\' x2=\\'22\\' y2=\\'7\\'></line></svg></div>'"`;
+
+    const TAB_CONFIG = [
+      { id: 'phim-moi-cap-nhat', l: '🔥 Mới Cập Nhật' },
+      { id: 'phim-le', l: '🎬 Phim Lẻ' },
+      { id: 'phim-bo', l: '📺 Phim Bộ' },
+      { id: 'hoat-hinh', l: '🧚 Anime' },
+      { id: 'tv-shows', l: '🎤 TV Shows' }
+    ];
+
+    const S = {
+      genre: 'phim-moi-cap-nhat', page: 1, movies: [], loading: false, hasMore: true, search: '', searchTimer: null,
+      heroMovies: [], heroIdx: 0, heroTimer: null, saved: {}, history: {}, currentMovieData: null, currentEpisodes: [], topRated: [],
+      allServers: [], currentServerIndex: 0
+    };
+
+    // ==========================================
+    window.showToast = function (message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+
+      let icon = '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
+      if (type === 'success') icon = '<svg width="20" height="20" fill="none" stroke="#4ade80" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
+      if (type === 'error') icon = '<svg width="20" height="20" fill="none" stroke="#f87171" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
+
+      toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('hiding');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function esc(str) { return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    function getImg(path) { if (!path) return ''; return path.startsWith('http') ? path : IMG_BASE + path; }
+    function formatLang(lang) {
+      if (!lang) return 'Vietsub';
+      let l = String(lang).toLowerCase();
+      if (l.includes('lồng tiếng')) return 'Vietsub+LT';
+      if (l.includes('thuyết minh') && l.includes('vietsub')) return 'Vietsub+TM';
+      if (l.includes('thuyết minh')) return 'Vietsub+TM';
+      return 'Vietsub';
+    }
+
+    // --- GỌI API PHIM ---
+    async function getMovies(type, page) {
+      if (!page) page = 1;
+      if (type === 'phim-moi-cap-nhat') {
+        const p1 = page * 3 - 2;
+        const p2 = page * 3 - 1;
+        const p3 = page * 3;
+        try {
+          const res = await Promise.all([
+            fetch(`${API_BASE}/danh-sach/phim-moi-cap-nhat?page=${p1}`).then(r => r.json()),
+            fetch(`${API_BASE}/danh-sach/phim-moi-cap-nhat?page=${p2}`).then(r => r.json()),
+            fetch(`${API_BASE}/danh-sach/phim-moi-cap-nhat?page=${p3}`).then(r => r.json())
+          ]);
+          let items = [];
+          res.forEach(d => { if (d.items) items = items.concat(d.items) });
+          return items;
+        } catch (err) { return []; }
+      } else {
+        let url = `${API_BASE}/v1/api/danh-sach/${type}?page=${page}&limit=36`;
+        const r = await fetch(url);
+        const d = await r.json();
+        return d.data?.items || [];
+      }
+    }
+
+    async function init() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const sharePhim = urlParams.get('phim');
+
+      safeReplaceState({ tab: 'home' }, window.location.pathname);
+
+      initFirebase();
+      initTabs();
+      try {
+        const [tr, top] = await Promise.all([getMovies('phim-moi-cap-nhat'), getMovies('phim-bo', 1)]);
+        S.movies = tr; S.topRated = top;
+        updateHero(tr); renderTopRated(); renderGrid(true); setupScroll();
+
+        setTimeout(() => {
+          document.getElementById('splash').style.opacity = '0';
+          setTimeout(() => document.getElementById('splash').style.display = 'none', 600);
+
+          if (sharePhim) {
+            setTimeout(() => openDetail(sharePhim), 200);
+            safeReplaceState({ tab: 'home' }, window.location.pathname);
+          }
+        }, 500);
+
+      } catch (e) {
+        document.getElementById('grid').innerHTML = '<div style="text-align:center;padding:40px;grid-column:1/-1">Lỗi kết nối API Phim.</div>';
+        document.getElementById('splash').style.display = 'none';
+      }
+    }
+
+    function renderTopRated() {
+      if (!S.topRated.length) return;
+      document.getElementById('tr-sec').style.display = 'block';
+      let html = '';
+      S.topRated.slice(0, 12).forEach(m => {
+        let imgPart = m.poster_url || m.thumb_url ? `<img src="${getImg(m.poster_url || m.thumb_url)}" loading="lazy" ${IMG_ERR}>` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:rgba(255,255,255,0.2);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect></svg></div>`;
+        let badge = m.quality ? `<div class="card-badge">${m.quality}</div>` : '';
+        let lang = formatLang(m.lang);
+        html += `<div class="hcard" onclick="openDetail('${m.slug}')"><div class="hcard-img"><div class="hcard-inner">${imgPart}<div class="hcard-g"></div>${badge}<div class="hcard-sc"><svg width="12" height="12" viewBox="0 0 24 24" fill="#facc15" stroke="#facc15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; margin-top:-2px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg> ${esc(lang)}</div></div></div><div class="hcard-title">${esc(m.name)}</div></div>`;
+      });
+      document.getElementById('tr-row').innerHTML = html;
+    }
+
+    function initTabs() {
+      let html = '<div class="tab-indicator" id="tab-indicator"></div>';
+      TAB_CONFIG.forEach(g => { html += `<button class="tab" data-id="${g.id}" onclick="changeGenre('${g.id}')">${g.l}</button>`; });
+      document.getElementById('tabs').innerHTML = html;
+      updateTabUI(S.genre);
+      initFilterDropdowns();
+    }
+
+    // --- BỘ LỌC NÂNG CAO ---
+    async function initFilterDropdowns() {
+      try {
+        const [catRes, countryRes] = await Promise.all([
+          fetch('https://phimapi.com/the-loai').then(r => r.json()),
+          fetch('https://phimapi.com/quoc-gia').then(r => r.json())
+        ]);
+        const catSelect = document.getElementById('filter-category');
+        const countrySelect = document.getElementById('filter-country');
+        const yearSelect = document.getElementById('filter-year');
+
+        catRes.forEach(c => {
+          catSelect.innerHTML += `<option value="${c.slug}">${c.name}</option>`;
+        });
+        countryRes.forEach(c => {
+          countrySelect.innerHTML += `<option value="${c.slug}">${c.name}</option>`;
+        });
+        const currentYear = new Date().getFullYear();
+        for (let y = currentYear; y >= 2000; y--) {
+          yearSelect.innerHTML += `<option value="${y}">${y}</option>`;
+        }
+      } catch (e) { console.warn('Không tải được danh sách lọc:', e); }
+    }
+
+    window.toggleFilterPanel = function () {
+      const panel = document.getElementById('filter-panel');
+      const btn = document.getElementById('filter-toggle-btn');
+      panel.classList.toggle('show');
+      btn.classList.toggle('active');
+    }
+
+    window.applyFilters = async function () {
+      const cat = document.getElementById('filter-category').value;
+      const country = document.getElementById('filter-country').value;
+      const year = document.getElementById('filter-year').value;
+
+      if (!cat && !country && !year) return;
+
+      // Lấy type slug hiện tại (phim-le, phim-bo, etc), mặc định phim-le nếu đang ở trang mới cập nhật
+      let typeSlug = S.genre;
+      if (typeSlug === 'phim-moi-cap-nhat') typeSlug = 'phim-le';
+
+      let url = `${API_BASE}/v1/api/danh-sach/${typeSlug}?page=1&limit=36`;
+      if (cat) url += `&category=${cat}`;
+      if (country) url += `&country=${country}`;
+      if (year) url += `&year=${year}`;
+
+      document.getElementById('sec-title').textContent = '🔍 Kết quả lọc';
+      document.getElementById('hero').style.display = 'none';
+      document.getElementById('tr-sec').style.display = 'none';
+      document.getElementById('endmsg').style.display = 'none';
+
+      S.movies = []; S.hasMore = false; S.search = '';
+      renderSkeletonGrid(); S.loading = true;
+
+      try {
+        const r = await fetch(url);
+        const d = await r.json();
+        const items = d.data?.items || [];
+        S.movies = items;
+        S.loading = false;
+        renderGrid(true);
+        document.getElementById('sec-count').textContent = items.length + ' phim';
+      } catch (e) {
+        S.loading = false; S.movies = [];
+        renderGrid(true);
+      }
+    }
+
+    window.resetFilters = function () {
+      document.getElementById('filter-category').value = '';
+      document.getElementById('filter-country').value = '';
+      document.getElementById('filter-year').value = '';
+      document.getElementById('filter-panel').classList.remove('show');
+      document.getElementById('filter-toggle-btn').classList.remove('active');
+      changeGenre(S.genre, true);
+    }
+
+    // --- HỆ THỐNG BÌNH LUẬN FIREBASE ---
+    let unsubscribeComments = null;
+
+    function timeAgo(ts) {
+      if (!ts) return '';
+      const now = Date.now();
+      const d = ts.toDate ? ts.toDate().getTime() : ts;
+      const diff = Math.floor((now - d) / 1000);
+      if (diff < 60) return 'Vừa xong';
+      if (diff < 3600) return Math.floor(diff / 60) + ' phút trước';
+      if (diff < 86400) return Math.floor(diff / 3600) + ' giờ trước';
+      if (diff < 604800) return Math.floor(diff / 86400) + ' ngày trước';
+      const date = new Date(d);
+      return date.toLocaleDateString('vi-VN');
+    }
+
+    function updateCommentUI() {
+      const inputWrap = document.getElementById('comment-input-wrap');
+      const loginPrompt = document.getElementById('comment-login-prompt');
+      if (isGuestUser) {
+        inputWrap.style.display = 'none';
+        loginPrompt.style.display = 'flex';
+      } else {
+        inputWrap.style.display = 'flex';
+        loginPrompt.style.display = 'none';
+      }
+    }
+
+    function loadComments(movieSlug) {
+      if (unsubscribeComments) { unsubscribeComments(); unsubscribeComments = null; }
+      if (!db || !movieSlug) return;
+
+      const listEl = document.getElementById('comment-list');
+      const emptyEl = document.getElementById('comment-empty');
+      const countEl = document.getElementById('comment-count');
+      listEl.innerHTML = '';
+      emptyEl.style.display = 'block';
+      countEl.textContent = '';
+
+      const commentsRef = collection(db, 'comments', movieSlug, 'items');
+      const q = query(commentsRef, orderBy('createdAt', 'desc'));
+
+      unsubscribeComments = onSnapshot(q, (snapshot) => {
+        listEl.innerHTML = '';
+        if (snapshot.empty) {
+          emptyEl.style.display = 'block';
+          countEl.textContent = '';
+          return;
+        }
+        emptyEl.style.display = 'none';
+        countEl.textContent = snapshot.size + ' bình luận';
+
+        snapshot.forEach(docSnap => {
+          const c = docSnap.data();
+          const initial = (c.userName || 'K').charAt(0).toUpperCase();
+          const isOwner = userId && c.userId === userId;
+          const deleteBtn = isOwner ? `<span class="c-delete" onclick="deleteComment('${movieSlug}','${docSnap.id}')">Xóa</span>` : '';
+
+          listEl.innerHTML += `<div class="comment-item">
+                <div class="c-avatar">${initial}</div>
+                <div class="c-body">
+                    <div class="c-header">
+                        <span class="c-name">${esc(c.userName || 'Ẩn danh')}</span>
+                        <span class="c-time">${timeAgo(c.createdAt)}</span>
+                    </div>
+                    <div class="c-text">${esc(c.text)}</div>
+                    ${deleteBtn}
+                </div>
+            </div>`;
+        });
+      }, (err) => { console.warn('Lỗi tải bình luận:', err); });
+    }
+
+    window.postComment = async function () {
+      const input = document.getElementById('comment-input');
+      const text = input.value.trim();
+      if (!text || !db || !currentDetailId) return;
+      if (isGuestUser) { showToast('Vui lòng đăng nhập để bình luận', 'error'); return; }
+
+      const userName = auth.currentUser?.displayName || auth.currentUser?.email?.split('@')[0] || 'Ẩn danh';
+      input.value = '';
+      document.getElementById('comment-send-btn').classList.remove('ready');
+
+      try {
+        const commentsRef = collection(db, 'comments', currentDetailId, 'items');
+        await addDoc(commentsRef, {
+          text: text,
+          userId: userId,
+          userName: userName,
+          createdAt: serverTimestamp()
+        });
+      } catch (e) {
+        showToast('Lỗi gửi bình luận: ' + e.message, 'error');
+      }
+    }
+
+    window.deleteComment = async function (movieSlug, commentId) {
+      if (!db || isGuestUser || !userId) { showToast('Bạn cần đăng nhập để thực hiện', 'error'); return; }
+      try {
+        await deleteDoc(doc(db, 'comments', movieSlug, 'items', commentId));
+        showToast('Đã xóa bình luận', 'success');
+      } catch (e) {
+        showToast('Lỗi xóa bình luận', 'error');
+      }
+    }
+
+    // Input: enable send button khi có text
+    document.getElementById('comment-input').addEventListener('input', function () {
+      const btn = document.getElementById('comment-send-btn');
+      if (this.value.trim().length > 0) btn.classList.add('ready');
+      else btn.classList.remove('ready');
+    });
+    document.getElementById('comment-input').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); postComment(); }
+    });
+
+    function updateTabUI(activeId) {
+      const tabs = document.querySelectorAll('.tab');
+      tabs.forEach(t => {
+        if (String(t.dataset.id) === String(activeId)) t.classList.add('on'); else t.classList.remove('on');
+      });
+      requestAnimationFrame(() => {
+        const activeTab = document.querySelector('.tab.on');
+        const ind = document.getElementById('tab-indicator');
+        const cont = document.getElementById('tabs');
+        if (activeTab && ind && cont) {
+          ind.style.width = activeTab.offsetWidth + 'px';
+          ind.style.height = activeTab.offsetHeight + 'px';
+          ind.style.transform = `translateX(${activeTab.offsetLeft}px)`;
+          ind.style.top = activeTab.offsetTop + 'px';
+          const scrollLeft = activeTab.offsetLeft - (cont.offsetWidth / 2) + (activeTab.offsetWidth / 2);
+          try { cont.scrollTo({ left: scrollLeft, behavior: 'smooth' }); } catch (e) { cont.scrollLeft = scrollLeft; }
+        }
+      });
+    }
+
+    function updateHero(movies) {
+      S.heroMovies = movies.filter(m => m.thumb_url || m.poster_url || m.backdrop_path).slice(0, 5);
+      if (!S.heroMovies.length) { document.getElementById('hero').style.display = 'none'; return; }
+
+      document.getElementById('hero').style.display = 'block';
+      setHeroSlide(0); renderDots(); startHeroTimer();
+
+      setTimeout(() => {
+        for (let i = 1; i < S.heroMovies.length; i++) {
+          const img = new Image();
+          img.src = getImg(S.heroMovies[i].thumb_url || S.heroMovies[i].poster_url || S.heroMovies[i].backdrop_path);
+        }
+      }, 1000);
+    }
+
+    function setHeroSlide(i) {
+      S.heroIdx = i; const m = S.heroMovies[i];
+      const imgEl = document.getElementById('hero-img');
+      const newSrc = getImg(m.thumb_url || m.poster_url || m.backdrop_path);
+
+      const updateHeroText = () => {
+        document.getElementById('h-score').textContent = 'HD - Vietsub';
+        document.getElementById('h-title').textContent = m.title || m.name || '';
+        const year = m.year || m.release_date?.slice(0, 4) || 'Đang cập nhật';
+        document.getElementById('h-desc').textContent = m.origin_name ? `(${m.origin_name}) - Năm: ${year}` : (m.original_title ? `(${m.original_title}) - Năm: ${year}` : `Năm: ${year}`);
+      };
+
+      if (!imgEl.getAttribute('src')) {
+        imgEl.src = newSrc;
+        imgEl.style.opacity = 1;
+        updateHeroText();
+      } else {
+        const tempImg = new Image();
+        tempImg.src = newSrc;
+        tempImg.onload = () => {
+          imgEl.style.opacity = 0;
+          setTimeout(() => {
+            imgEl.src = newSrc;
+            imgEl.style.opacity = 1;
+            updateHeroText();
+          }, 300);
+        };
+      }
+    }
+
+    function renderDots() {
+      let html = ''; S.heroMovies.forEach((_, i) => { html += `<button class="dot ${i === S.heroIdx ? 'on' : ''}" onclick="goHero(${i})"></button>`; });
+      document.getElementById('dots').innerHTML = html;
+    }
+
+    window.goHero = function (i) { setHeroSlide(i); renderDots(); resetHeroTimer(); }
+    function startHeroTimer() {
+      clearInterval(S.heroTimer);
+      if (S.heroMovies.length > 1) {
+        S.heroTimer = setInterval(() => goHero((S.heroIdx + 1) % S.heroMovies.length), 6000);
+      }
+    }
+    function resetHeroTimer() { startHeroTimer(); }
+
+    window.openHeroDetail = function () { const m = S.heroMovies[S.heroIdx]; if (m) openDetail(m.slug); }
+    window.playHeroMovie = function () { const m = S.heroMovies[S.heroIdx]; if (m) openDetail(m.slug, true); }
+
+    function renderSkeletonGrid() {
+      document.getElementById('grid').innerHTML = Array(9).fill('<div class="card is-loading"><div class="card-inner"><div class="skel"></div></div></div>').join('');
+    }
+
+    function renderGrid(replace = false) {
+      const grid = document.getElementById('grid'), empty = document.getElementById('empty'), cnt = document.getElementById('sec-count');
+      if (!S.movies || !S.movies.length) {
+        grid.innerHTML = '';
+        empty.style.display = 'flex';
+        cnt.textContent = '0 phim';
+        return;
+      }
+      empty.style.display = 'none';
+      cnt.textContent = S.movies.length + ' phim';
+      let html = ''; S.movies.forEach(m => html += cardHTML(m));
+      if (replace) grid.innerHTML = html; else grid.insertAdjacentHTML('beforeend', html);
+    }
+
+    function cardHTML(m) {
+      if (!m || !m.slug) return '';
+      let imgPart = m.poster_url || m.thumb_url ? `<img src="${getImg(m.poster_url || m.thumb_url)}" loading="lazy" ${IMG_ERR}>` : `<div class="card-noposter"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg></div>`;
+      let badge = m.quality ? `<div class="card-badge">${m.quality}</div>` : '';
+      let lang = formatLang(m.lang);
+
+      let progressHtml = '';
+      if (m.currentTime && m.duration && m.duration > 0) {
+        let pct = Math.min((m.currentTime / m.duration) * 100, 100);
+        if (pct > 2) progressHtml = `<div style="position:absolute;bottom:0;left:0;right:0;height:4px;background:rgba(255,255,255,0.2);z-index:10;"><div style="width:${pct}%;height:100%;background:#e50914;border-radius:0 2px 2px 0;"></div></div>`;
+      }
+
+      return `<div class="card" onclick="openDetail('${m.slug}')"><div class="card-inner">${imgPart}<div class="card-g"></div>${badge}<div class="card-info"><div class="card-title">${esc(m.name || m.title)}</div><div class="card-row"><span class="card-stars">${esc(lang)}</span><span class="card-yr">${m.year || ''}</span></div></div>${progressHtml}</div></div>`;
+    }
+
+    // --- TÌM KIẾM ---
+    window.closeSearchUI = function () { const box = document.getElementById('srch-box'); if (box) box.classList.remove('show'); }
+    window.clearSearch = function () {
+      closeSearchUI();
+      document.getElementById('srch-in').value = '';
+      S.search = '';
+      S.hasMore = true;
+      document.getElementById('tabs').style.display = 'flex';
+      switchView('home');
+    }
+
+    window.doSearch = async function (v) {
+      const kw = v.trim();
+      S.search = kw;
+      clearTimeout(S.searchTimer);
+
+      if (!kw) {
+        document.getElementById('tabs').style.display = 'flex';
+        changeGenre(S.genre, true);
+        return;
+      }
+
+      document.getElementById('sec-title').textContent = `Kết quả: "${kw}"`;
+      document.getElementById('hero').style.display = 'none';
+      document.getElementById('tr-sec').style.display = 'none';
+      document.getElementById('tabs').style.display = 'none';
+
+      S.movies = [];
+      renderSkeletonGrid();
+      S.loading = true;
+
+      try {
+        let r1 = await fetch(`${API_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(kw)}&limit=48`);
+        let d1 = await r1.json();
+        let items = d1.data?.items || d1.items || [];
+
+        if (items.length === 0 && kw.includes(' ')) {
+          let kwNoSpace = kw.replace(/\s+/g, '');
+          let r2 = await fetch(`${API_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(kwNoSpace)}&limit=48`);
+          let d2 = await r2.json();
+          items = d2.data?.items || d2.items || [];
+
+          if (items.length === 0) {
+            let kwHyphen = kw.replace(/\s+/g, '-');
+            let r3 = await fetch(`${API_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(kwHyphen)}&limit=48`);
+            let d3 = await r3.json();
+            items = d3.data?.items || d3.items || [];
+          }
+        }
+
+        if (S.search !== kw) return;
+
+        S.movies = items;
+        S.hasMore = false;
+        S.loading = false;
+        renderGrid(true);
+      } catch (err) {
+        if (S.search !== kw) return;
+        S.loading = false;
+        S.movies = [];
+        renderGrid(true);
+      }
+    }
+
+    window.changeGenre = async function (id, force = false) {
+      if (!force && String(S.genre) === String(id) && !S.search) return;
+      S.genre = id; S.page = 1; S.movies = []; S.hasMore = true; S.search = '';
+      document.getElementById('srch-in').value = ''; closeSearchUI();
+
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelectorAll('.nav-item')[0].classList.add('active');
+
+      updateTabUI(id); window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('sec-title').textContent = TAB_CONFIG.find(t => t.id === id)?.l || '';
+      document.getElementById('endmsg').style.display = 'none';
+
+      document.getElementById('tr-sec').style.display = id === 'phim-moi-cap-nhat' ? 'block' : 'none';
+
+      renderSkeletonGrid(); S.loading = true;
+      try {
+        const movies = await getMovies(id, 1);
+        if (S.genre !== id) return;
+        S.loading = false; S.movies = movies; S.hasMore = movies.length >= 20;
+        updateHero(movies); renderGrid(true);
+      } catch (e) {
+        S.loading = false; S.movies = []; renderGrid(true);
+      }
+    }
+
+    // --- TIẾP TỤC XEM ---
+    window.updateContinueWatching = function () {
+      const row = document.getElementById('continue-row');
+      const sec = document.getElementById('continue-sec');
+      if (!row || !sec) return;
+
+      if (isGuestUser || Object.keys(S.history).length === 0) {
+        sec.style.display = 'none';
+        return;
+      }
+
+      const historyList = Object.values(S.history).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 10);
+
+      let html = '';
+      historyList.forEach(m => {
+        let imgPart = m.poster_url || m.thumb_url ? `<img src="${getImg(m.poster_url || m.thumb_url)}" loading="lazy" ${IMG_ERR}>` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:rgba(255,255,255,0.2);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect></svg></div>`;
+        let badge = m.quality ? `<div class="card-badge">${m.quality}</div>` : '';
+
+        let progressHtml = '';
+        if (m.currentTime && m.duration && m.duration > 0) {
+          let pct = Math.min((m.currentTime / m.duration) * 100, 100);
+          if (pct > 2) progressHtml = `<div style="position:absolute;bottom:0;left:0;right:0;height:4px;background:rgba(255,255,255,0.2);z-index:10;"><div style="width:${pct}%;height:100%;background:#e50914;border-radius:0 2px 2px 0;"></div></div>`;
+        }
+
+        html += `<div class="hcard" onclick="openDetail('${m.slug}', true)"><div class="hcard-img"><div class="hcard-inner">${imgPart}<div class="hcard-g"></div>${badge}<div class="hcard-sc" style="background:rgba(229,9,20,0.85); border:none;"><svg width="10" height="10" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Tiếp tục</div>${progressHtml}</div></div><div class="hcard-title">${esc(m.name)}</div></div>`;
+      });
+
+      row.innerHTML = html;
+      sec.style.display = 'block';
+    }
+
+    // --- ĐIỀU HƯỚNG VỚI HISTORY ---
+    window.switchView = function (view, fromPopState = false) {
+      closeSheet(true);
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      if (view !== 'search') { closeSearchUI(); }
+      document.getElementById('main-view').style.display = 'none';
+      document.getElementById('saved-view').style.display = 'none';
+      document.getElementById('history-view').style.display = 'none';
+      document.getElementById('profile-view').style.display = 'none';
+      document.getElementById('tabs').style.display = 'none';
+      document.getElementById('filter-toggle-btn').style.display = 'none';
+      document.getElementById('filter-panel').classList.remove('show');
+      document.getElementById('filter-toggle-btn').classList.remove('active');
+
+      if (!fromPopState) {
+        safePushState({ tab: view }, window.location.pathname);
+      }
+
+      if (view === 'home') {
+        document.getElementById('main-view').style.display = 'block';
+        document.getElementById('tabs').style.display = 'flex';
+        document.getElementById('filter-toggle-btn').style.display = 'flex';
+        document.querySelectorAll('.nav-item')[0].classList.add('active');
+        if (S.search) { document.getElementById('srch-in').value = ''; S.search = ''; changeGenre('phim-moi-cap-nhat', true); }
+        updateContinueWatching();
+        window.scrollTo(0, 0);
+      }
+      else if (view === 'search') {
+        document.getElementById('main-view').style.display = 'block';
+        if (!S.search) document.getElementById('tabs').style.display = 'flex';
+        document.querySelectorAll('.nav-item')[1].classList.add('active'); window.scrollTo(0, 0);
+        const box = document.getElementById('srch-box');
+        if (!box.classList.contains('show')) { box.classList.add('show'); setTimeout(() => document.getElementById('srch-in').focus(), 150); }
+        else { document.getElementById('srch-in').focus(); }
+      }
+      else if (view === 'profile') {
+        document.getElementById('profile-view').style.display = 'block';
+        document.querySelectorAll('.nav-item')[2].classList.add('active');
+        window.scrollTo(0, 0);
+      }
+      else if (view === 'saved') {
+        document.getElementById('saved-view').style.display = 'block';
+        document.querySelectorAll('.nav-item')[2].classList.add('active');
+        renderSavedView(); window.scrollTo(0, 0);
+      }
+      else if (view === 'history') {
+        document.getElementById('history-view').style.display = 'block';
+        document.querySelectorAll('.nav-item')[2].classList.add('active');
+        renderHistoryView();
+        window.scrollTo(0, 0);
+      }
+    }
+
+    function setupScroll() {
+      const loader = document.getElementById('loader');
+      new IntersectionObserver(async (entries) => {
+        if (!entries[0].isIntersecting || S.loading || !S.hasMore || S.search) return;
+        S.loading = true; loader.style.display = 'flex';
+        try {
+          const more = await getMovies(S.genre, S.page + 1);
+          loader.style.display = 'none'; S.loading = false;
+          if (!more.length) { S.hasMore = false; document.getElementById('endmsg').style.display = 'block'; }
+          else { more.forEach(m => S.movies.push(m)); S.page++; renderGrid(); }
+        } catch (e) { loader.style.display = 'none'; S.loading = false; }
+      }, { threshold: 0.1 }).observe(loader);
+    }
+
+    // --- LƯU PHIM & LỊCH SỬ ---
+    window.toggleSave = async function () {
+      if (isGuestUser) {
+        showToast('Vui lòng đăng nhập để lưu phim!', 'info');
+        openAuthModal();
+        return;
+      }
+      if (!currentDetailId || !S.currentMovieData) return;
+      const idStr = String(currentDetailId);
+      const isSaved = !!S.saved[idStr];
+      if (isSaved) {
+        delete S.saved[idStr]; if (db && userId) deleteDoc(doc(db, 'users', userId, 'saved_movies', idStr)).catch(() => { });
+      } else {
+        S.currentMovieData.timestamp = Date.now();
+        S.saved[idStr] = S.currentMovieData;
+        if (db && userId) setDoc(doc(db, 'users', userId, 'saved_movies', idStr), S.currentMovieData).catch(() => { });
+      }
+      updateSaveButtonUI();
+      if (document.getElementById('saved-view').style.display === 'block') renderSavedView();
+      const svCnt = document.getElementById('pf-saved-count');
+      if (svCnt) svCnt.textContent = Object.keys(S.saved).length;
+    }
+
+    function updateSaveButtonUI() {
+      const btn = document.getElementById('sh-save-btn');
+      if (!btn || !currentDetailId) return;
+      const isSaved = !!S.saved[String(currentDetailId)];
+      btn.innerHTML = isSaved ? `<svg viewBox="0 0 24 24" width="20" height="20" fill="#e50914" stroke="#e50914" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>` : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>`;
+    }
+
+    window.shareMovie = function () {
+      if (!currentDetailId) return;
+      const url = window.location.origin + window.location.pathname + '?phim=' + currentDetailId;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => { showToast('Đã sao chép đường dẫn phim!', 'success'); }).catch(() => { showToast('Không thể sao chép, vui lòng thử lại.', 'error'); });
+      } else {
+        const dummy = document.createElement("input");
+        document.body.appendChild(dummy); dummy.value = url; dummy.select(); document.execCommand("copy"); document.body.removeChild(dummy);
+        showToast('Đã sao chép đường dẫn phim!', 'success');
+      }
+    }
+
+    window.renderSavedView = function () {
+      const grid = document.getElementById('saved-grid');
+      const empty = document.getElementById('saved-empty');
+      const icon = document.getElementById('saved-empty-icon');
+      const msg = document.getElementById('saved-empty-msg');
+      const btn = document.getElementById('saved-login-btn');
+      const clearBtn = document.getElementById('btn-clear-saved');
+
+      if (!grid || !empty) return;
+
+      if (isGuestUser) {
+        grid.innerHTML = ''; empty.style.display = 'block';
+        icon.innerHTML = '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
+        msg.textContent = 'Vui lòng đăng nhập để sử dụng tính năng Lưu phim.';
+        btn.style.display = 'block';
+        if (clearBtn) clearBtn.style.display = 'none';
+        return;
+      }
+
+      const savedList = Object.values(S.saved).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      if (savedList.length === 0) {
+        grid.innerHTML = ''; empty.style.display = 'block';
+        icon.innerHTML = '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>';
+        msg.textContent = 'Chưa có phim nào được lưu.';
+        btn.style.display = 'none';
+        if (clearBtn) clearBtn.style.display = 'none';
+      } else {
+        empty.style.display = 'none'; let html = '';
+        savedList.forEach(m => html += cardHTML(m));
+        grid.innerHTML = html;
+        if (clearBtn) clearBtn.style.display = 'block';
+      }
+    }
+
+    window.renderHistoryView = function () {
+      const grid = document.getElementById('history-grid');
+      const empty = document.getElementById('history-empty');
+      const icon = document.getElementById('history-empty-icon');
+      const msg = document.getElementById('history-empty-msg');
+      const btn = document.getElementById('history-login-btn');
+      const clearBtn = document.getElementById('btn-clear-history');
+
+      if (!grid || !empty) return;
+
+      if (isGuestUser) {
+        grid.innerHTML = ''; empty.style.display = 'block';
+        icon.innerHTML = '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
+        msg.textContent = 'Vui lòng đăng nhập để lưu lại lịch sử xem phim.';
+        btn.style.display = 'block';
+        if (clearBtn) clearBtn.style.display = 'none';
+        return;
+      }
+
+      const historyList = Object.values(S.history).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      if (historyList.length === 0) {
+        grid.innerHTML = ''; empty.style.display = 'block';
+        icon.innerHTML = '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';
+        msg.textContent = 'Chưa có phim nào trong lịch sử.';
+        btn.style.display = 'none';
+        if (clearBtn) clearBtn.style.display = 'none';
+      } else {
+        empty.style.display = 'none'; let html = '';
+        historyList.forEach(m => html += cardHTML(m));
+        grid.innerHTML = html;
+        if (clearBtn) clearBtn.style.display = 'block';
+      }
+    }
+
+    window.clearAllSaved = function () {
+      if (isGuestUser || !db || !userId) return;
+      openConfirmModal('Xóa phim đã lưu', 'Bạn có chắc chắn muốn xóa toàn bộ danh sách phim đã lưu không?', () => {
+        const keys = Object.keys(S.saved);
+        keys.forEach(k => deleteDoc(doc(db, 'users', userId, 'saved_movies', k)).catch(() => { }));
+        showToast('Đang xóa toàn bộ phim đã lưu...', 'info');
+      });
+    };
+
+    window.clearAllHistory = function () {
+      if (isGuestUser || !db || !userId) return;
+      openConfirmModal('Xóa lịch sử xem', 'Bạn có chắc chắn muốn xóa toàn bộ lịch sử xem phim không?', () => {
+        const keys = Object.keys(S.history);
+        keys.forEach(k => deleteDoc(doc(db, 'users', userId, 'history', k)).catch(() => { }));
+        showToast('Đang xóa toàn bộ lịch sử xem...', 'info');
+      });
+    };
+
+    // --- CHI TIẾT PHIM VÀ XỬ LÝ ---
+    window.openDetail = async function (slug, autoPlay = false) {
+      const ov = document.getElementById('ov');
+      if (ov.classList.contains('show')) safeReplaceState({ modal: 'detail', slug: slug }, "#detail");
+      else safePushState({ modal: 'detail', slug: slug }, "#detail");
+
+      currentDetailId = slug;
+      loadComments(slug);
+      updateCommentUI();
+      document.getElementById('comment-input').value = '';
+      document.getElementById('bottom-nav').classList.add('hidden');
+      document.getElementById('sh-back-img').removeAttribute('src');
+      ov.classList.remove('hiding'); ov.classList.add('show'); document.body.style.overflow = 'hidden';
+
+      const sheetEl = document.getElementById('sheet');
+      if (sheetEl) sheetEl.scrollTop = 0;
+
+      if (window.stopInlinePlayer) window.stopInlinePlayer();
+
+      document.getElementById('sh-title').textContent = 'Đang tải dữ liệu...';
+      document.getElementById('ep-container').style.display = 'none';
+      document.getElementById('server-toggle').style.display = 'none';
+      document.getElementById('collection-container').style.display = 'none';
+      document.getElementById('sh-trailer-btn').style.display = 'none';
+      document.getElementById('sh-cast').style.display = 'none';
+      document.getElementById('sh-metas').innerHTML = '';
+      document.getElementById('sh-genres').innerHTML = '';
+      document.getElementById('sh-desc').innerHTML = '';
+      document.getElementById('cast-row').innerHTML = '';
+
+      const ambientBg = document.getElementById('ambient-bg');
+      if (ambientBg) { ambientBg.style.opacity = '0'; ambientBg.style.backgroundImage = ''; }
+
+      S.currentMovieData = null; S.currentEpisodes = []; S.allServers = []; S.currentServerIndex = 0;
+      updateSaveButtonUI();
+
+      try {
+        const response = await fetch(`${API_BASE}/phim/${slug}`);
+        const data = await response.json();
+        if (currentDetailId !== slug) return;
+
+        const m = data.movie;
+        S.allServers = data.episodes || [];
+        S.allServers.sort((a, b) => {
+          let nameA = (a.server_name || '').toLowerCase();
+          let nameB = (b.server_name || '').toLowerCase();
+          if (nameA.includes('vietsub') && !nameB.includes('vietsub')) return -1;
+          if (!nameA.includes('vietsub') && nameB.includes('vietsub')) return 1;
+          return 0;
+        });
+
+        S.currentMovieData = { slug: m.slug, name: m.name, poster_url: m.poster_url, thumb_url: m.thumb_url, year: m.year, quality: m.quality, lang: m.lang, timestamp: Date.now() };
+        updateSaveButtonUI();
+
+        document.getElementById('sh-back-img').src = getImg(m.thumb_url || m.poster_url);
+        if (ambientBg && (m.thumb_url || m.poster_url)) {
+          ambientBg.style.backgroundImage = `url(${getImg(m.thumb_url || m.poster_url)})`;
+          setTimeout(() => { ambientBg.style.opacity = '0.35'; }, 300);
+        }
+
+        document.getElementById('sh-title').textContent = m.name || '';
+        document.getElementById('sh-desc').innerHTML = m.content || 'Đang cập nhật...';
+
+        if (m.category && m.category.length) {
+          let gHtml = ''; m.category.forEach(c => gHtml += `<span class="sh-gtag">${c.name}</span>`);
+          document.getElementById('sh-genres').innerHTML = gHtml;
+        }
+
+        let metas = `<div class="sh-pill"><div class="sh-pill-l">Năm</div><div class="sh-pill-v">${m.year || 'N/A'}</div></div>`;
+        metas += `<div class="sh-pill"><div class="sh-pill-l">Thời lượng</div><div class="sh-pill-v">${m.time || 'N/A'}</div></div>`;
+        document.getElementById('sh-metas').innerHTML = metas;
+
+        if (m.actor && m.actor.length > 0 && m.actor[0] !== "") {
+          document.getElementById('sh-cast').style.display = 'block';
+          let cHtml = '';
+          m.actor.forEach(c => {
+            cHtml += `<div class="cast-item"><div class="cast-av"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></div><div class="cast-name">${esc(c)}</div></div>`;
+          });
+          document.getElementById('cast-row').innerHTML = cHtml;
+        }
+
+        const btnTrailer = document.getElementById('sh-trailer-btn');
+        if (m.trailer_url) {
+          btnTrailer.style.display = 'block';
+          const ytMatch = m.trailer_url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/);
+          if (ytMatch) {
+            btnTrailer.onclick = () => openTrailer(ytMatch[1]);
+          } else {
+            btnTrailer.onclick = () => window.open(m.trailer_url, '_blank');
+          }
+        }
+
+        // --- CẢI TIẾN LỌC SERIES TỐI ƯU & XẾP THEO NĂM ---
+        let stripBase = (n) => {
+          if (!n) return '';
+          let s = n.split(/(?:\s-\s|:|;)/)[0]; // Chỉ lấy phần đầu của tên (Bỏ phụ đề sau dấu 2 chấm)
+          s = s.replace(/(?:Phần|Season|Part|Tập|Chapter)\s*\d+/i, '');
+          s = s.replace(/\s+(?:\d+|I|II|III|IV|V|VI|VII|VIII|IX|X)$/i, '');
+          return s.trim().toLowerCase();
+        };
+
+        let baseOrigin = stripBase(m.origin_name || m.name || '');
+        let baseName = stripBase(m.name || '');
+        let query = baseOrigin.length > 2 ? baseOrigin : (baseName.length > 2 ? baseName : null);
+
+        if (query) {
+          fetch(`${API_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(query)}&limit=24`)
+            .then(r => r.json())
+            .then(d => {
+              let items = d.data?.items || d.items || [];
+
+              items = items.filter(i => {
+                if (i.slug === currentDetailId) return true; // Luôn giữ phim hiện tại
+                const sOrigin = stripBase(i.origin_name || i.name || '');
+                const sName = stripBase(i.name || '');
+
+                const isMatch = (baseOrigin.length > 2 && (sOrigin === baseOrigin || sOrigin.includes(baseOrigin))) ||
+                  (baseName.length > 2 && (sName === baseName || sName.includes(baseName)));
+
+                if (isMatch) {
+                  // Chỉ chấp nhận nếu tên tiếng anh/tiếng việt đã cắt gọt cực kì sát nhau (chênh tối đa 10 kí tự)
+                  if (baseOrigin.length > 2 && Math.abs(sOrigin.length - baseOrigin.length) <= 10) return true;
+                  if (baseName.length > 2 && Math.abs(sName.length - baseName.length) <= 10) return true;
+                }
+                return false;
+              });
+
+              const uniqueItems = [];
+              const slugs = new Set();
+              items.forEach(i => { if (!slugs.has(i.slug)) { slugs.add(i.slug); uniqueItems.push(i); } });
+              items = uniqueItems;
+
+              if (items.length > 1) {
+                // Yêu cầu bắt buộc: Xếp đúng theo NĂM PHÁT HÀNH
+                items.sort((a, b) => (a.year || 0) - (b.year || 0));
+
+                document.getElementById('collection-container').style.display = 'block';
+                let colHtml = '';
+                items.forEach((p, idx) => {
+                  const isActive = p.slug === currentDetailId ? 'active' : '';
+                  let str = (p.name + " " + (p.origin_name || '')).toLowerCase();
+                  let match = str.match(/(?:phần|season|part|chapter)\s*(\d+)/i) || str.match(/\s([1-9]|1[0-9]|20)$/);
+
+                  let label = match ? `Phần ${match[1]}` : (idx === 0 ? "Phần 1" : `Phần ${idx + 1}`);
+                  if (label.length > 25) label = `Phần ${idx + 1}`;
+
+                  colHtml += `<button class="col-btn ${isActive}" onclick="openDetail('${p.slug}')" title="${esc(p.name)}">${esc(label)}</button>`;
+                });
+                document.getElementById('collection-grid').innerHTML = colHtml;
+              }
+            }).catch(() => { });
+        }
+
+        if (S.allServers.length > 0) {
+          window.renderEpisodes(0, autoPlay);
+        } else {
+          document.getElementById('sh-play-btn').style.display = 'none';
+          document.getElementById('ep-container').style.display = 'none';
+        }
+
+      } catch (e) {
+        document.getElementById('sh-title').textContent = 'Lỗi tải dữ liệu';
+      }
+    }
+
+    window.renderEpisodes = function (serverIndex, autoPlay = false) {
+      S.currentServerIndex = serverIndex;
+      S.currentEpisodes = S.allServers[serverIndex]?.server_data || [];
+
+      const epContainer = document.getElementById('ep-container');
+      const serverToggle = document.getElementById('server-toggle');
+      const btnPlay = document.getElementById('sh-play-btn');
+
+      if (S.allServers.length > 1) {
+        serverToggle.style.display = 'flex';
+        let sHtml = '';
+        S.allServers.forEach((srv, i) => {
+          const srvName = srv.server_name || `Server ${i + 1}`;
+          sHtml += `<button class="server-btn ${i === serverIndex ? 'active' : ''}" onclick="changeServer(${i})">${esc(srvName)}</button>`;
+        });
+        serverToggle.innerHTML = sHtml;
+      } else {
+        serverToggle.style.display = 'none';
+      }
+
+      if (S.currentEpisodes.length > 0) {
+        epContainer.style.display = 'block';
+        btnPlay.style.display = 'block';
+        btnPlay.onclick = () => playEpisode(S.currentEpisodes[0].link_m3u8, 0);
+
+        let epHtml = '';
+        S.currentEpisodes.forEach((ep, i) => {
+          epHtml += `<div class="ep-btn" id="ep-btn-${i}" data-m3u8="${esc(ep.link_m3u8)}" data-idx="${i}" onclick="playEpisodeFromBtn(this)" title="${esc(ep.name)}">${esc(ep.name)}</div>`;
+        });
+        document.getElementById('ep-grid').innerHTML = epHtml;
+
+        if (autoPlay) btnPlay.click();
+      } else {
+        btnPlay.style.display = 'none';
+        document.getElementById('ep-grid').innerHTML = '';
+      }
+    }
+
+    window.changeServer = function (index) {
+      if (S.currentServerIndex === index) return;
+      window.renderEpisodes(index, false);
+    }
+
+    window.togglePlayerMenu = function () {
+      const menu = document.getElementById('pl-menu');
+      if (menu.classList.contains('show')) menu.classList.remove('show');
+      else menu.classList.add('show');
+    }
+    window.setPlaybackRate = function (rate, el) {
+      const video = document.getElementById('native-player');
+      if (video) video.playbackRate = rate;
+      document.querySelectorAll('.pl-rate-btn').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      setTimeout(() => document.getElementById('pl-menu').classList.remove('show'), 150);
+    }
+    window.skipPlayer = function (seconds) {
+      const video = document.getElementById('native-player');
+      if (video && video.duration) {
+        video.currentTime = Math.min(Math.max(video.currentTime + seconds, 0), video.duration);
+      }
+    }
+    window.togglePiP = async function () {
+      const video = document.getElementById('native-player');
+      if (!video) return;
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+        } else if (video.requestPictureInPicture) {
+          await video.requestPictureInPicture();
+        }
+      } catch (e) { console.warn('PiP không được hỗ trợ:', e); }
+    }
+
+    // --- DOUBLE-TAP ĐỂ TUA ---
+    let _dtLastTapTime = 0;
+    let _dtLastTapSide = null;
+
+    function _showSkipRipple(side, seconds) {
+      const rippleId = side === 'left' ? 'skip-ripple-left' : 'skip-ripple-right';
+      const ripple = document.getElementById(rippleId);
+      if (!ripple) return;
+      ripple.textContent = seconds > 0 ? `+${seconds}s` : `${seconds}s`;
+      ripple.classList.remove('show');
+      void ripple.offsetWidth;
+      ripple.classList.add('show');
+    }
+
+    document.addEventListener('click', function (e) {
+      const tapArea = document.getElementById('player-tap-area');
+      if (!tapArea) return;
+      const video = document.getElementById('native-player');
+      if (!video || video.style.display === 'none') return;
+
+      const rect = tapArea.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
+
+      const relX = e.clientX - rect.left;
+      const side = relX < rect.width / 2 ? 'left' : 'right';
+
+      const now = Date.now();
+      if (now - _dtLastTapTime < 300 && _dtLastTapSide === side) {
+        const sec = side === 'left' ? -10 : 10;
+        window.skipPlayer(sec);
+        _showSkipRipple(side, sec);
+        _dtLastTapTime = 0;
+      } else {
+        _dtLastTapTime = now;
+        _dtLastTapSide = side;
+      }
+    });
+
+    // --- TỰ ĐỘNG CHUYỂN TẬP TIẾP THEO ---
+    let autoNextTimer = null;
+    let autoNextCountdown = 5;
+
+    window.goNextEpisode = function () {
+      cancelAutoNext();
+      const nextIdx = (S.currentMovieData?.lastEpIndex ?? -1) + 1;
+      if (nextIdx < S.currentEpisodes.length) {
+        playEpisode(S.currentEpisodes[nextIdx].link_m3u8, nextIdx);
+      }
+    }
+
+    window.cancelAutoNext = function () {
+      if (autoNextTimer) { clearInterval(autoNextTimer); autoNextTimer = null; }
+      const overlay = document.getElementById('pl-next-overlay');
+      if (overlay) overlay.classList.remove('show');
+    }
+
+    function startAutoNextCountdown() {
+      const nextIdx = (S.currentMovieData?.lastEpIndex ?? -1) + 1;
+      if (!S.currentEpisodes || nextIdx >= S.currentEpisodes.length) return;
+
+      const overlay = document.getElementById('pl-next-overlay');
+      const countEl = document.getElementById('pl-next-count');
+      const ringFill = document.getElementById('pl-ring-fill');
+      if (!overlay || !countEl || !ringFill) return;
+
+      autoNextCountdown = 5;
+      const circumference = 113.1;
+      countEl.textContent = autoNextCountdown;
+      ringFill.style.strokeDashoffset = '0';
+      overlay.classList.add('show');
+
+      autoNextTimer = setInterval(() => {
+        autoNextCountdown--;
+        countEl.textContent = autoNextCountdown;
+        ringFill.style.strokeDashoffset = String(circumference * (1 - autoNextCountdown / 5));
+        if (autoNextCountdown <= 0) {
+          goNextEpisode();
+        }
+      }, 1000);
+    }
+    let timeUpdateTimeout = null;
+    window.handleTimeUpdate = function () {
+      const video = document.getElementById('native-player');
+      if (!S.currentMovieData || !video || isNaN(video.duration) || video.duration === 0) return;
+      if (video.readyState < 2 || video.currentTime < 1) return;
+
+      S.currentMovieData.currentTime = video.currentTime;
+      S.currentMovieData.duration = video.duration;
+
+      if (S.currentMovieData.slug) {
+        S.history[S.currentMovieData.slug] = { ...S.currentMovieData, timestamp: Date.now() };
+      }
+
+      if (!timeUpdateTimeout) {
+        timeUpdateTimeout = setTimeout(() => {
+          timeUpdateTimeout = null;
+          if (!isGuestUser && db && userId && S.currentMovieData) {
+            const idStr = String(S.currentMovieData.slug);
+            setDoc(doc(db, 'users', userId, 'history', idStr), { ...S.currentMovieData, timestamp: Date.now() }, { merge: true }).catch(() => { });
+          }
+        }, 15000);
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && S.currentMovieData && document.getElementById('inline-player-box').classList.contains('show')) {
+        if (!isGuestUser && db && userId) {
+          setDoc(doc(db, 'users', userId, 'history', String(S.currentMovieData.slug)), { ...S.currentMovieData, timestamp: Date.now() }, { merge: true }).catch(() => { });
+        }
+      }
+    });
+
+    window.openTrailer = function (ytId) {
+      const box = document.getElementById('inline-player-box');
+      const actionRow = document.getElementById('sh-actions-row');
+
+      actionRow.classList.add('hidden');
+
+      const iframe = document.getElementById('tr-iframe');
+      const video = document.getElementById('native-player');
+      const status = document.getElementById('player-status');
+
+      video.style.display = 'none';
+      iframe.style.display = 'block';
+      status.style.display = 'none';
+
+      document.getElementById('pl-sz-left').style.display = 'none';
+      document.getElementById('pl-sz-right').style.display = 'none';
+      document.getElementById('pl-ext-btn').style.display = 'none';
+
+      iframe.src = 'https://www.youtube-nocookie.com/embed/' + ytId + '?autoplay=1&rel=0&modestbranding=1';
+      box.classList.add('show');
+    }
+
+    window.playEpisode = function (m3u8Url, index) {
+      document.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.getElementById(`ep-btn-${index}`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      const box = document.getElementById('inline-player-box');
+      const actionRow = document.getElementById('sh-actions-row');
+      actionRow.classList.add('hidden');
+
+      const video = document.getElementById('native-player');
+      const iframe = document.getElementById('tr-iframe');
+      const status = document.getElementById('player-status');
+
+      iframe.style.display = 'none'; iframe.src = "";
+      video.style.display = 'block';
+
+      document.getElementById('pl-sz-left').style.display = 'flex';
+      document.getElementById('pl-sz-right').style.display = 'flex';
+      document.getElementById('pl-ext-btn').style.display = 'flex';
+      if (document.pictureInPictureEnabled) document.getElementById('pl-pip-btn').style.display = 'flex';
+
+      box.classList.add('show');
+      status.textContent = 'Đang tải luồng video chất lượng cao...';
+      status.style.display = 'flex';
+
+      setTimeout(() => {
+        const boxToScroll = document.getElementById('inline-player-box');
+        if (boxToScroll) boxToScroll.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+
+      let resumeTime = 0;
+      if (S.currentMovieData) {
+        const idStr = String(S.currentMovieData.slug);
+        S.currentMovieData.lastEpIndex = index;
+        if (S.history && S.history[idStr] && S.history[idStr].lastEpIndex === index && S.history[idStr].currentTime > 5) {
+          resumeTime = S.history[idStr].currentTime;
+          S.currentMovieData.currentTime = resumeTime;
+          S.currentMovieData.duration = S.history[idStr].duration || 1;
+        } else {
+          S.currentMovieData.currentTime = 0;
+        }
+        if (!isGuestUser && db && userId) {
+          const historyData = { ...S.currentMovieData, timestamp: Date.now() };
+          setDoc(doc(db, 'users', userId, 'history', idStr), historyData, { merge: true }).catch(() => { });
+        }
+      }
+
+      // Hủy timer auto-next nếu đang chạy
+      cancelAutoNext();
+
+      video.removeEventListener('timeupdate', window.handleTimeUpdate);
+      video.addEventListener('timeupdate', window.handleTimeUpdate);
+
+      // Gắn sự kiện Kết thúc Tập → Kích hoạt Auto-Next
+      video.removeEventListener('ended', window._handleVideoEnded);
+      window._handleVideoEnded = function () { startAutoNextCountdown(); };
+      video.addEventListener('ended', window._handleVideoEnded);
+
+      const startPlayback = () => {
+        status.style.display = 'none';
+        if (resumeTime > 0) video.currentTime = resumeTime;
+        let playPromise = video.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(error => { console.warn('Hủy phát video do người dùng thao tác.', error); });
+        }
+      };
+
+      if (hlsInstance) { hlsInstance.destroy(); }
+
+      if (Hls.isSupported()) {
+        hlsInstance = new Hls();
+        hlsInstance.loadSource(m3u8Url);
+        hlsInstance.attachMedia(video);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, startPlayback);
+        hlsInstance.on(Hls.Events.ERROR, function (event, data) {
+          if (data.fatal) status.textContent = 'Lỗi không thể tải luồng video!';
+        });
+      }
+      else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = m3u8Url;
+        video.addEventListener('loadedmetadata', startPlayback);
+      }
+    }
+
+    window.stopInlinePlayer = function () {
+      cancelAutoNext();
+      if (!isGuestUser && db && userId && S.currentMovieData) {
+        const idStr = String(S.currentMovieData.slug);
+        setDoc(doc(db, 'users', userId, 'history', idStr), { ...S.currentMovieData, timestamp: Date.now() }, { merge: true }).catch(() => { });
+      }
+
+      const box = document.getElementById('inline-player-box');
+      const actionRow = document.getElementById('sh-actions-row');
+      if (box) box.classList.remove('show');
+      if (actionRow) actionRow.classList.remove('hidden');
+
+      const video = document.getElementById('native-player');
+      const iframe = document.getElementById('tr-iframe');
+
+      const szLeft = document.getElementById('pl-sz-left');
+      const szRight = document.getElementById('pl-sz-right');
+      const extBtn = document.getElementById('pl-ext-btn');
+      const plMenu = document.getElementById('pl-menu');
+      if (szLeft) szLeft.style.display = 'none';
+      if (szRight) szRight.style.display = 'none';
+      if (extBtn) extBtn.style.display = 'none';
+      if (plMenu) plMenu.classList.remove('show');
+      const pipBtn = document.getElementById('pl-pip-btn');
+      if (pipBtn) pipBtn.style.display = 'none';
+      if (document.pictureInPictureElement) { try { document.exitPictureInPicture(); } catch (e) { } }
+
+      if (video) {
+        video.removeEventListener('timeupdate', window.handleTimeUpdate);
+        try { video.pause(); } catch (e) { }
+        video.removeAttribute('src');
+        video.load();
+      }
+      if (iframe) iframe.src = "";
+      if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+
+      const mainView = document.getElementById('main-view');
+      if (mainView && mainView.style.display === 'block') {
+        updateContinueWatching();
+      }
+    }
+
+    window.playEpisodeFromBtn = function (el) {
+      const url = el.dataset.m3u8;
+      const idx = parseInt(el.dataset.idx, 10);
+      if (url) playEpisode(url, idx);
+    }
+
+    window.closeSheet = function (fromPopState = false) {
+      const ov = document.getElementById('ov');
+      if (!ov.classList.contains('show') || ov.classList.contains('hiding')) return;
+
+      if (!fromPopState && historyEnabled) {
+        history.back();
+        return;
+      }
+
+      const ambientBg = document.getElementById('ambient-bg');
+      if (ambientBg) ambientBg.style.opacity = '0';
+
+      if (window.stopInlinePlayer) window.stopInlinePlayer();
+
+      if (unsubscribeComments) { unsubscribeComments(); unsubscribeComments = null; }
+      currentDetailId = null; document.body.style.overflow = '';
+      ov.classList.add('hiding');
+      document.getElementById('bottom-nav').classList.remove('hidden');
+      setTimeout(() => {
+        ov.classList.remove('show', 'hiding');
+        document.getElementById('sh-back-img').removeAttribute('src');
+      }, 250);
+    }
+
+    window.ovClick = function (e) { if (e.target === document.getElementById('ov')) closeSheet(); }
+
+    // --- HỆ THỐNG AUTH FIREBASE ---
+    window.togglePasswordVisibility = function (inputId, eyeId, eyeOffId) {
+      const input = document.getElementById(inputId);
+      if (input.type === 'password') {
+        input.type = 'text'; document.getElementById(eyeId).style.display = 'block'; document.getElementById(eyeOffId).style.display = 'none';
+      } else {
+        input.type = 'password'; document.getElementById(eyeId).style.display = 'none'; document.getElementById(eyeOffId).style.display = 'block';
+      }
+    }
+
+    window.handleForgotPassword = async function () {
+      if (!auth) return;
+      const email = document.getElementById('auth-email').value.trim();
+      const errEl = document.getElementById('auth-error');
+
+      if (!email) {
+        errEl.style.color = '#ff4d4d';
+        errEl.textContent = 'Vui lòng điền Email của bạn vào ô phía trên trước để khôi phục.';
+        return;
+      }
+
+      errEl.style.color = '#60efff';
+      errEl.textContent = 'Đang gửi yêu cầu...';
+
+      try {
+        await sendPasswordResetEmail(auth, email);
+        errEl.style.color = '#4ade80';
+        errEl.textContent = 'Đã gửi liên kết đặt lại mật khẩu! Vui lòng kiểm tra hộp thư email.';
+      } catch (error) {
+        errEl.style.color = '#ff4d4d';
+        if (error.code === 'auth/invalid-email') errEl.textContent = 'Email không hợp lệ.';
+        else if (error.code === 'auth/user-not-found') errEl.textContent = 'Không tìm thấy tài khoản với email này.';
+        else errEl.textContent = 'Lỗi hệ thống, không thể gửi email. Vui lòng thử lại sau.';
+      }
+    }
+
+    window.submitAuth = async function (e) {
+      if (e) e.preventDefault();
+      if (!auth) return;
+      const email = document.getElementById('auth-email').value.trim();
+      const pwd = document.getElementById('auth-pwd').value;
+      const name = document.getElementById('auth-name').value.trim();
+      const errEl = document.getElementById('auth-error');
+      const btn = document.getElementById('auth-submit-btn');
+
+      errEl.style.color = '#ff4d4d';
+
+      if (!email || !pwd) { errEl.textContent = 'Vui lòng nhập Email và Mật khẩu.'; return; }
+      btn.textContent = 'Đang xử lý...'; btn.style.opacity = '0.7'; errEl.textContent = '';
+      try {
+        if (isAuthRegisterMode) {
+          if (!name) { errEl.textContent = 'Vui lòng nhập Tên hiển thị.'; btn.textContent = 'Đăng ký'; btn.style.opacity = '1'; return; }
+          const userCredential = await createUserWithEmailAndPassword(auth, email, pwd);
+          await updateProfile(userCredential.user, { displayName: name });
+          const pfName = document.getElementById('pf-name');
+          if (pfName) pfName.textContent = name;
+          showToast('Đăng ký thành công!', 'success');
+        } else {
+          await signInWithEmailAndPassword(auth, email, pwd);
+          showToast('Đăng nhập thành công!', 'success');
+        }
+        closeAuthModal(null, true);
+        document.getElementById('auth-email').value = ''; document.getElementById('auth-pwd').value = '';
+      } catch (error) {
+        let msg = 'Lỗi hệ thống, vui lòng thử lại.';
+        if (error.code === 'auth/email-already-in-use') msg = 'Email này đã được sử dụng.';
+        else if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password') msg = 'Sai email hoặc mật khẩu.';
+        else if (error.code === 'auth/weak-password') msg = 'Mật khẩu quá yếu (cần tối thiểu 6 ký tự).';
+        errEl.textContent = msg;
+      }
+      btn.textContent = isAuthRegisterMode ? 'Đăng ký' : 'Đăng nhập'; btn.style.opacity = '1';
+    }
+
+    function resetProfileUI() {
+      isGuestUser = true;
+      const w = document.getElementById('pf-header-wrap');
+      if (w) w.style.opacity = 0;
+      setTimeout(() => {
+        const pfName = document.getElementById('pf-name');
+        const pfStatus = document.getElementById('pf-status');
+        const loginBtn = document.getElementById('pf-login-btn');
+        const logoutBtn = document.getElementById('pf-logout-btn');
+        const pwdBtn = document.getElementById('pf-change-pwd-btn');
+
+        if (pfName) pfName.textContent = 'Khách';
+        if (pfStatus) {
+          pfStatus.textContent = 'Vui lòng đăng nhập';
+          pfStatus.style.color = 'rgba(255,255,255,0.5)';
+        }
+        if (loginBtn) loginBtn.style.display = 'flex';
+        if (logoutBtn) logoutBtn.style.display = 'none';
+        if (pwdBtn) pwdBtn.style.display = 'none';
+        if (w) w.style.opacity = 1;
+      }, 300);
+
+      S.saved = {}; S.history = {};
+      const svCnt = document.getElementById('pf-saved-count');
+      if (svCnt) svCnt.textContent = '0';
+      const hCnt = document.getElementById('pf-history-count');
+      if (hCnt) hCnt.textContent = '0';
+
+      const sView = document.getElementById('saved-view');
+      if (sView && sView.style.display === 'block') renderSavedView();
+      const hView = document.getElementById('history-view');
+      if (hView && hView.style.display === 'block') renderHistoryView();
+      updateContinueWatching();
+    }
+
+    async function initFirebase() {
+      try {
+        const firebaseConfig = {
+          apiKey: "AIzaSyDvw9SISweXxPEpam4wXxKeKknT0CtaA6U",
+          authDomain: "fullfilm-b6f96.firebaseapp.com",
+          projectId: "fullfilm-b6f96",
+          storageBucket: "fullfilm-b6f96.firebasestorage.app",
+          messagingSenderId: "953363460109",
+          appId: "1:953363460109:web:72a215b220ff9c4a722544"
+        };
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app); db = getFirestore(app);
+
+        onAuthStateChanged(auth, async (user) => {
+          if (user) {
+            userId = user.uid;
+            const isGuest = user.isAnonymous || !user.email;
+            isGuestUser = isGuest;
+            const w = document.getElementById('pf-header-wrap');
+            if (w) w.style.opacity = 0;
+
+            setTimeout(() => {
+              const pfName = document.getElementById('pf-name');
+              const pfStatus = document.getElementById('pf-status');
+              const loginBtn = document.getElementById('pf-login-btn');
+              const logoutBtn = document.getElementById('pf-logout-btn');
+              const pwdBtn = document.getElementById('pf-change-pwd-btn');
+
+              if (pfName) pfName.textContent = isGuest ? 'Khách' : (user.displayName || 'Người dùng FilmVN');
+              if (pfStatus) {
+                pfStatus.textContent = isGuest ? 'Bạn chưa đăng nhập' : user.email;
+                pfStatus.style.color = isGuest ? '#e50914' : 'rgba(255,255,255,0.5)';
+              }
+              if (loginBtn) loginBtn.style.display = isGuest ? 'flex' : 'none';
+              if (logoutBtn) logoutBtn.style.display = isGuest ? 'none' : 'flex';
+              if (pwdBtn) pwdBtn.style.display = isGuest ? 'none' : 'flex';
+              if (w) w.style.opacity = 1;
+              updateCommentUI();
+              if (currentDetailId) loadComments(currentDetailId);
+            }, 300);
+
+            if (unsubscribeSaved) unsubscribeSaved();
+            unsubscribeSaved = onSnapshot(collection(db, 'users', userId, 'saved_movies'), (snapshot) => {
+              S.saved = {}; snapshot.forEach(doc => { S.saved[doc.id] = doc.data(); });
+              updateSaveButtonUI();
+              const sView = document.getElementById('saved-view');
+              if (sView && sView.style.display === 'block') renderSavedView();
+              const svCnt = document.getElementById('pf-saved-count');
+              if (svCnt) svCnt.textContent = isGuestUser ? '0' : Object.keys(S.saved).length;
+            });
+
+            if (unsubscribeHistory) unsubscribeHistory();
+            unsubscribeHistory = onSnapshot(collection(db, 'users', userId, 'history'), (snapshot) => {
+              S.history = {}; snapshot.forEach(doc => { S.history[doc.id] = doc.data(); });
+              const hView = document.getElementById('history-view');
+              if (hView && hView.style.display === 'block') window.renderHistoryView();
+              const hCnt = document.getElementById('pf-history-count');
+              if (hCnt) hCnt.textContent = isGuestUser ? '0' : Object.keys(S.history).length;
+              const trModal = document.getElementById('tr-modal');
+              if (!trModal || !trModal.classList.contains('show')) {
+                updateContinueWatching();
+              }
+            });
+
+          } else {
+            if (unsubscribeSaved) { unsubscribeSaved(); unsubscribeSaved = null; }
+            if (unsubscribeHistory) { unsubscribeHistory(); unsubscribeHistory = null; }
+            resetProfileUI();
+            try { await signInAnonymously(auth); } catch (err) { }
+          }
+        });
+      } catch (e) { }
+    }
+
+    window.handleLogout = async function (bypassConfirm = false) {
+      if (!bypassConfirm) {
+        openConfirmModal('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản này?', async () => {
+          if (auth) { await signOut(auth); resetProfileUI(); showToast("Đã đăng xuất tài khoản!", 'success'); }
+        });
+        return;
+      }
+      if (auth) { await signOut(auth); resetProfileUI(); showToast("Đã đăng xuất tài khoản!", 'success'); }
+    }
+
+    window.openAuthModal = function () {
+      document.getElementById('auth-error').textContent = '';
+      document.getElementById('bottom-nav').classList.add('hidden');
+      const modal = document.getElementById('auth-modal');
+      if (!modal.classList.contains('show')) safePushState({ modal: 'auth' }, "#auth");
+      modal.classList.remove('hiding'); modal.classList.add('show');
+    }
+
+    window.closeAuthModal = function (e, forceClose, fromPopState = false) {
+      const modal = document.getElementById('auth-modal');
+      if (!modal.classList.contains('show') || modal.classList.contains('hiding')) return;
+      let shouldClose = forceClose === true || (e && (e.target === modal || (e.target.closest && e.target.closest('.auth-close'))));
+      if (!shouldClose) return;
+      if (!fromPopState && historyEnabled) { history.back(); return; }
+      modal.classList.add('hiding');
+      const bNav = document.getElementById('bottom-nav');
+      if (bNav) bNav.classList.remove('hidden');
+      setTimeout(() => { modal.classList.remove('show', 'hiding'); }, 250);
+    }
+
+    window.toggleAuthMode = function () {
+      isAuthRegisterMode = !isAuthRegisterMode;
+      document.getElementById('auth-error').textContent = '';
+      const nameGroup = document.getElementById('auth-name-group');
+      const forgotPwdGroup = document.getElementById('auth-forgot-pwd');
+      if (isAuthRegisterMode) {
+        document.getElementById('auth-title').textContent = 'Tạo tài khoản';
+        nameGroup.classList.add('show');
+        forgotPwdGroup.classList.add('hide');
+        document.getElementById('auth-submit-btn').textContent = 'Đăng ký';
+        document.getElementById('auth-switch-text').innerHTML = 'Đã có tài khoản? <b>Đăng nhập</b>';
+      } else {
+        document.getElementById('auth-title').textContent = 'Đăng nhập';
+        nameGroup.classList.remove('show');
+        forgotPwdGroup.classList.remove('hide');
+        document.getElementById('auth-submit-btn').textContent = 'Đăng nhập';
+        document.getElementById('auth-switch-text').innerHTML = 'Chưa có tài khoản? <b>Đăng ký ngay</b>';
+      }
+    }
+
+    window.openPwdModal = function () {
+      document.getElementById('pwd-modal-error').textContent = '';
+      document.getElementById('new-pwd-input').value = '';
+      const pwdInput = document.getElementById('new-pwd-input');
+      pwdInput.type = 'password';
+      document.getElementById('eye-icon-new').style.display = 'none';
+      document.getElementById('eye-off-icon-new').style.display = 'block';
+      const modal = document.getElementById('pwd-modal');
+      if (!modal.classList.contains('show')) safePushState({ modal: 'pwd' }, "#pwd");
+      modal.classList.remove('hiding'); modal.classList.add('show');
+    }
+
+    window.closePwdModal = function (e, forceClose, fromPopState = false) {
+      const modal = document.getElementById('pwd-modal');
+      if (!modal.classList.contains('show') || modal.classList.contains('hiding')) return;
+      let shouldClose = forceClose === true || (e && e.target === modal);
+      if (!shouldClose) return;
+      if (!fromPopState && historyEnabled) { history.back(); return; }
+      modal.classList.add('hiding');
+      setTimeout(() => { modal.classList.remove('show', 'hiding'); }, 250);
+    }
+
+    window.submitNewPassword = async function () {
+      if (!auth || !auth.currentUser) return;
+      const newPwd = document.getElementById('new-pwd-input').value;
+      const errEl = document.getElementById('pwd-modal-error');
+      const btn = document.getElementById('save-pwd-btn');
+      if (newPwd.length < 6) { errEl.textContent = "Mật khẩu mới phải có ít nhất 6 ký tự!"; return; }
+      btn.textContent = 'Đang lưu...'; btn.style.opacity = '0.7'; errEl.textContent = '';
+      try {
+        await updatePassword(auth.currentUser, newPwd);
+        showToast("Đổi mật khẩu thành công!", 'success');
+        closePwdModal(null, true);
+      } catch (error) {
+        if (error.code === 'auth/requires-recent-login') {
+          closePwdModal(null, true);
+          openConfirmModal('Yêu cầu bảo mật', 'Bạn cần Đăng xuất và Đăng nhập lại để đổi mật khẩu. Đăng xuất ngay?', () => {
+            window.handleLogout(true);
+          });
+        } else { errEl.textContent = "Lỗi: " + error.message; }
+      }
+      btn.textContent = 'Lưu lại'; btn.style.opacity = '1';
+    }
+
+    window.openConfirmModal = function (title, msg, callback) {
+      document.getElementById('confirm-title').textContent = title; document.getElementById('confirm-msg').textContent = msg; confirmCallback = callback;
+      const modal = document.getElementById('confirm-modal');
+      if (!modal.classList.contains('show')) safePushState({ modal: 'confirm' }, "#confirm");
+      modal.classList.remove('hiding'); modal.classList.add('show');
+    }
+
+    window.closeConfirmModal = function (e, forceClose, fromPopState = false) {
+      const modal = document.getElementById('confirm-modal');
+      if (!modal.classList.contains('show') || modal.classList.contains('hiding')) return;
+      let shouldClose = forceClose === true || (e && e.target === modal);
+      if (!shouldClose) return;
+      if (!fromPopState && historyEnabled) { history.back(); return; }
+      modal.classList.add('hiding');
+      setTimeout(() => { modal.classList.remove('show', 'hiding'); }, 250);
+    }
+
+    document.getElementById('confirm-action-btn').addEventListener('click', () => { closeConfirmModal(null, true); if (typeof confirmCallback === 'function') confirmCallback(); });
+
+    init();
+  </script>
+</body>
+
+</html>
